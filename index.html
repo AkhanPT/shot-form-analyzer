@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shot form analyzer</title>
+<meta name="claude:search" content="A basketball shooting form analyzer. Upload a phone clip of a jump shot and it tracks the shooter's body, finds the dip, set point, release and follow-through, and measures knee bend, elbow angle, release arm angle, release height and follow-through. Coaches compare the numbers to target ranges, add a note and keep a history per player. Similar to a video coaching or biomechanics tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111214);--ink:light-dark(#141414,#f2f2f2);--mute:light-dark(#5d6168,#a3a8b0);--line:light-dark(#e3e4e7,#2a2c31);--card:light-dark(#f5f5f6,#1a1b1f);--acc:#ff6a13;--acc-ink:#ffffff;--court:light-dark(#1d1d1f,#000000)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:28px;margin-bottom:12px}h3{font-size:20px}
+header{background:var(--court);color:#fff;padding:20px 16px}
+header .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+header p{margin:0;color:#c9cbd0;font-size:15px}
+header b{color:var(--acc)}
+main{max-width:1240px;margin:auto;padding:20px 16px 48px;display:grid;gap:24px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--court);border-radius:12px;overflow:hidden;position:relative;aspect-ratio:16/10;display:grid;place-items:center}
+.stage canvas{width:100%;height:100%;object-fit:contain;display:block}
+#drop{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#e9e9ea;padding:24px;cursor:pointer}
+#drop.over{outline:3px dashed var(--acc);outline-offset:-12px}
+#drop .big{font:700 30px/1.1 "Barlow Condensed",sans-serif;margin:12px 0 6px}
+#drop small{color:#b9bcc2;display:block;max-width:420px;margin:auto}
+#drop svg{width:120px;height:120px}
+#busy{position:absolute;inset:auto 0 0 0;background:rgba(0,0,0,.75);color:#fff;padding:12px 16px;font-size:14px;display:none}
+#busy .bar{height:6px;background:#333;border-radius:3px;margin-top:8px;overflow:hidden}
+#busy .bar i{display:block;height:100%;width:0;background:var(--acc)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.controls input[type=range]{flex:1 1 200px;accent-color:var(--acc);height:44px}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
+button.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+select,input[type=text],input[type=number],textarea{min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);width:100%}
+textarea{min-height:88px;resize:vertical}
+label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
+.row{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:12px}
+.seg{display:flex;gap:6px}.seg button{flex:1}
+.phases{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.phases button{font-size:14px}
+.phases span{font-size:14px;color:var(--mute);align-self:center;margin-left:auto}
+aside section{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
+aside section:first-child{border:0;margin:0;padding:0}
+.metrics{display:grid;gap:8px}
+.m{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 12px;border-radius:8px;background:var(--card);border-left:4px solid var(--line)}
+.m.bad{border-left-color:var(--acc)}
+.m .v{font:700 26px/1 "Barlow Condensed",sans-serif;text-align:right;grid-row:span 2;align-self:center}
+.m.bad .v{color:var(--acc)}
+.m .l{font-weight:600;font-size:15px}
+.m .t{font-size:13px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.warn{background:light-dark(#fff1e8,#2b1a10);border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:8px}
+.hist{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500}
+td img{width:72px;border-radius:4px;display:block}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:4px}
+.dot.bad{background:var(--acc)}
+.tg td{padding:4px}.tg input{min-height:36px;padding:4px 6px}
+.scroll{overflow-x:auto}
+.empty{color:var(--mute);font-size:15px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="in"><h1>Shot form analyzer</h1><p>Upload a jump shot clip. It finds the <b>dip, set point, release</b> and <b>follow-through</b>, then measures them.</p></div></header>
+<main>
+  <div>
+    <div class="stage">
+      <canvas id="cv" width="1280" height="800"></canvas>
+      <div id="drop" role="button" tabindex="0" aria-label="Choose a video clip">
+        <div>
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="44" fill="#ff6a13"/><path d="M16 60h88M60 16v88M28 28c18 14 18 50 0 64M92 28c-18 14-18 50 0 64" stroke="#1d1d1f" stroke-width="4" fill="none"/></svg>
+          <div class="big">Drop a shot clip here, or tap to choose</div>
+          <small>Phone on a tripod at chest height, 4 to 6 m away. Side view facing the shooting arm, whole body in frame, one shot per clip, under 10 seconds. Film at 60 fps if your phone allows it. Or press Live camera to score shots as they happen.</small>
+        </div>
+      </div>
+      <div id="busy"><span id="busyT">Loading</span><div class="bar"><i id="busyB"></i></div></div>
+    </div>
+    <input type="file" id="file" accept="video/*" hidden>
+    <div class="controls">
+      <button id="play" disabled>Play slow</button>
+      <input type="range" id="scrub" min="0" max="0" value="0" disabled aria-label="Frame">
+      <button id="another">New clip</button>
+      <button id="liveBtn" class="pri">Live camera</button>
+    </div>
+    <div class="controls" id="liveBar" hidden>
+      <label style="margin:0;display:flex;gap:8px;align-items:center"><input type="checkbox" id="autoSave" checked style="width:22px;height:22px;accent-color:var(--acc)"> Save every shot to the player's history</label>
+    </div>
+    <div class="phases" id="phases"></div>
+    <div class="controls" id="mark" hidden>
+      <label for="markSel" style="margin:0">Detection off? Set this frame as</label>
+      <select id="markSel" style="width:auto"><option value="dip">Dip</option><option value="set">Set point</option><option value="rel">Release</option><option value="end">Follow-through end</option></select>
+      <button id="markBtn">Set</button>
+    </div>
+  </div>
+
+  <aside>
+    <section>
+      <div class="row">
+        <div><label for="player">Player</label><select id="player"></select></div>
+        <div><label for="newName">Add player</label><div class="seg"><input type="text" id="newName" placeholder="Name"><button id="addP" style="flex:none">Add</button></div></div>
+      </div>
+      <div class="row">
+        <div><label>Shooting hand</label><div class="seg" id="hand"><button data-v="R" class="on">Right</button><button data-v="L">Left</button></div></div>
+        <div><label>Camera view</label><div class="seg" id="view"><button data-v="side" class="on">Side</button><button data-v="front">Front</button></div></div>
+      </div>
+    </section>
+    <section>
+      <h2>Measurements</h2>
+      <div id="warn"></div>
+      <div class="metrics" id="metrics"><p class="empty">Measurements show here after a clip is analyzed.</p></div>
+      <p class="note">Ranges are starting points. Change them per player under Targets.</p>
+    </section>
+    <section>
+      <h3>Feedback</h3>
+      <div class="seg" id="made" style="margin:10px 0"><button data-v="made">Made</button><button data-v="miss">Missed</button><button data-v="" class="on">Not tagged</button></div>
+      <label for="noteIn">Coach note</label>
+      <textarea id="noteIn" placeholder="Elbow drifts out at the set point. Tuck it under the ball."></textarea>
+      <div class="controls"><button class="pri" id="save" disabled>Save to player history</button><button id="copy" disabled>Copy feedback</button></div>
+    </section>
+    <section>
+      <details id="tgD"><summary><h3 style="display:inline">Targets</h3> <span class="note">for the selected player</span></summary>
+        <div class="scroll"><table class="tg"><thead><tr><th>Measure</th><th>Low</th><th>High</th></tr></thead><tbody id="tg"></tbody></table></div>
+        <button id="tgReset" style="margin-top:8px">Reset to defaults</button>
+      </details>
+    </section>
+  </aside>
+
+  <section class="hist">
+    <h2 id="histH">History</h2>
+    <div class="scroll" id="hist"></div>
+    <p class="note">History is saved in this browser only, on this device. Clips are not uploaded anywhere; analysis runs on your device.</p>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<video id="vid" muted playsinline preload="auto" hidden></video>
+<video id="cam" muted playsinline autoplay hidden></video>
+
+<script type="module">
+import {FilesetResolver,PoseLandmarker} from './lib/vision_bundle.mjs';
+{
+const $=id=>document.getElementById(id);
+const FPS=60, MAXS=10;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cv=$('cv'),ctx=cv.getContext('2d'),vid=$('vid');
+
+// ----- metric definitions -----
+const DEF={
+ knee:{l:'Knee bend at dip',u:'°',views:['side'],lo:35,hi:65,tip:'how much the legs load the shot'},
+ elbowSet:{l:'Elbow angle at set point',u:'°',views:['side'],lo:70,hi:100,tip:'ball set at a consistent height'},
+ elbowRel:{l:'Arm extension at release',u:'°',views:['side'],lo:160,hi:180,tip:'full extension through the ball'},
+ armRel:{l:'Arm angle at release',u:'°',views:['side'],lo:60,hi:80,tip:'above horizontal, a stand-in for arc'},
+ relH:{l:'Release height',u:'×',views:['side','front'],lo:1.2,hi:1.5,tip:'wrist height vs. standing nose height'},
+ follow:{l:'Follow-through held',u:'s',views:['side','front'],lo:0.4,hi:3,tip:'arm stays up after release'},
+ flare:{l:'Elbow flare at set point',u:'%',views:['front'],lo:0,hi:15,tip:'elbow out from under the wrist, % of shoulder width'},
+ drift:{l:'Sideways drift',u:'%',views:['front'],lo:0,hi:25,tip:'landing vs. takeoff, % of shoulder width'},
+ timing:{l:'Release timing',u:'',views:['side','front'],info:true}
+};
+const fmt=(k,v)=>v==null?'–':k==='relH'?v.toFixed(2)+'×':k==='follow'?v.toFixed(2)+' s':k==='timing'?v:Math.round(v)+DEF[k].u;
+
+// ----- storage -----
+const KEY='sfa.v1';
+let db={players:{},cur:''};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.players)db=s}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Could not save in this browser')}};
+if(!Object.keys(db.players).length){db.players['Sample player']={targets:{},shots:[]};db.cur='Sample player'}
+const P=()=>db.players[db.cur];
+const tgt=k=>{const t=P()?.targets?.[k];return t||[DEF[k].lo,DEF[k].hi]};
+
+// ----- state -----
+let hand='R',view='side',made='',frames=[],T=[],src='clip',ph=null,metrics=null,VW=0,VH=0,landmarker=null,playing=false,clipName='';
+
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),2200)}
+function busy(on,t,p){$('busy').style.display=on?'block':'none';if(t)$('busyT').textContent=t;$('busyB').style.width=((p||0)*100)+'%'}
+
+// ----- segmented controls -----
+function seg(id,cb){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $(id).children)x.classList.toggle('on',x===b);cb(b.dataset.v)})}
+seg('hand',v=>{hand=v;if(frames.length)detect();recompute()});
+seg('view',v=>{view=v;if(frames.length)detect();recompute()});
+seg('made',v=>{made=v});
+
+// ----- players -----
+function renderPlayers(){
+  $('player').innerHTML=Object.keys(db.players).map(n=>`<option ${n===db.cur?'selected':''}>${esc(n)}</option>`).join('');
+  $('histH').textContent='History: '+db.cur;
+  renderTargets();renderHist();
+}
+$('player').addEventListener('change',e=>{db.cur=e.target.value;persist();renderPlayers();recompute()});
+$('addP').addEventListener('click',()=>{const n=$('newName').value.trim();if(!n)return;if(!db.players[n])db.players[n]={targets:{},shots:[]};db.cur=n;$('newName').value='';persist();renderPlayers();recompute()});
+$('newName').addEventListener('keydown',e=>{if(e.key==='Enter')$('addP').click()});
+
+function renderTargets(){
+  $('tg').innerHTML=Object.entries(DEF).filter(([,d])=>!d.info).map(([k,d])=>{const[t1,t2]=tgt(k);return `<tr><td>${esc(d.l)} (${d.u==='×'?'×':d.u})</td><td><input type="number" step="any" data-k="${k}" data-i="0" value="${t1}" aria-label="${esc(d.l)} low"></td><td><input type="number" step="any" data-k="${k}" data-i="1" value="${t2}" aria-label="${esc(d.l)} high"></td></tr>`}).join('');
+}
+$('tg').addEventListener('change',e=>{const i=e.target;if(!i.dataset.k)return;const p=P();p.targets[i.dataset.k]=[...tgt(i.dataset.k)];p.targets[i.dataset.k][+i.dataset.i]=parseFloat(i.value);persist();renderMetrics()});
+$('tgReset').addEventListener('click',()=>{P().targets={};persist();renderTargets();renderMetrics()});
+
+// ----- file input -----
+const drop=$('drop');
+drop.addEventListener('click',()=>$('file').click());
+drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}});
+$('another').addEventListener('click',()=>$('file').click());
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');const f=e.dataTransfer.files[0];if(f)analyze(f)});
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)analyze(f);e.target.value=''});
+
+// ----- engine -----
+async function loadModel(name,label){
+  let res=await fetch(`models/${name}.task`),b64=false;
+  if(!res.ok){res=await fetch(`models/${name}.b64.txt`);b64=true}
+  if(!res.ok)throw new Error('Could not load the pose model');
+  const total=+res.headers.get('Content-Length')||(b64?12530000:9400000);
+  const rd=res.body.getReader();const parts=[];let got=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;busy(true,`${label}: ${(got/1e6).toFixed(1)} of ${(total/1e6).toFixed(1)} MB`,got/total)}
+  const all=new Uint8Array(got);let o=0;for(const q of parts){all.set(q,o);o+=q.length}
+  if(!b64)return all;
+  const bin=atob(new TextDecoder().decode(all).trim());const buf=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)buf[k]=bin.charCodeAt(k);return buf;
+}
+let fileset=null;const LM={};
+async function getLandmarker(kind='full'){
+  if(LM[kind])return LM[kind];
+  busy(true,'Loading the pose model (first time only)',0);
+  const buf=await loadModel('pose_landmarker_'+kind,kind==='lite'?'Loading the live model':'Loading the pose model');
+  busy(true,'Starting the analysis engine',1);
+  if(!fileset)fileset=await FilesetResolver.forVisionTasks(new URL('wasm',document.baseURI).href);
+  const opts=d=>({baseOptions:{modelAssetBuffer:buf,delegate:d},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minTrackingConfidence:.5});
+  try{LM[kind]=await PoseLandmarker.createFromOptions(fileset,opts('GPU'))}catch(e){LM[kind]=await PoseLandmarker.createFromOptions(fileset,opts('CPU'))}
+  return LM[kind];
+}
+const seek=t=>new Promise(r=>{const h=()=>{vid.removeEventListener('seeked',h);r()};vid.addEventListener('seeked',h);vid.currentTime=t});
+
+async function analyze(file){
+  stop();await liveOff();clipName=file.name;src='clip';
+  try{
+    const lm=await getLandmarker();
+    busy(true,'Opening the clip',0);
+    if(vid.src)URL.revokeObjectURL(vid.src);
+    vid.src=URL.createObjectURL(file);
+    await new Promise((r,j)=>{vid.onloadeddata=r;vid.onerror=()=>j(new Error('This video format could not be opened. Try an MP4 or MOV.'))});
+    try{await vid.play();vid.pause()}catch(e){}
+    VW=vid.videoWidth;VH=vid.videoHeight;cv.width=VW;cv.height=VH;
+    const dur=Math.min(vid.duration||0,MAXS);
+    if(vid.duration>MAXS)toast('Only the first 12 seconds are analyzed');
+    const n=Math.max(1,Math.floor(dur*FPS));
+    const raw=[];
+    for(let i=0;i<n;i++){
+      await seek(Math.min(i/FPS+0.001,vid.duration-0.001));
+      const r=lm.detectForVideo(vid,performance.now());
+      const L=r.landmarks?.[0];
+      raw.push(L?L.map(p=>({x:p.x*VW,y:p.y*VH,v:p.visibility??1})):null);
+      if(i%4===0){draw(i,raw);busy(true,`Tracking the shooter: frame ${i+1} of ${n}`,(i+1)/n)}
+    }
+    const found=raw.filter(Boolean).length;
+    if(found<8)throw new Error('No player was found in this clip. Make sure the whole body is in frame and well lit.');
+    frames=smooth(fill(raw));T=frames.map((_,i)=>i/FPS);
+    drop.hidden=true;
+    $('scrub').max=frames.length-1;$('scrub').disabled=false;$('play').disabled=false;$('play').hidden=false;$('save').disabled=false;$('copy').disabled=false;$('mark').hidden=false;
+    made='';for(const x of $('made').children)x.classList.toggle('on',x.dataset.v==='');
+    $('noteIn').value='';
+    detect();recompute();
+    goto(ph.rel);
+  }catch(e){toast(e.message||'Something went wrong');console.error(e);frames=[];metrics=null;drop.hidden=false;$('phases').innerHTML='';$('mark').hidden=true;['scrub','play','save','copy'].forEach(i=>$(i).disabled=true);renderMetrics();ctx.clearRect(0,0,cv.width,cv.height)}
+  busy(false);
+}
+
+function fill(a){
+  const n=a.length,out=a.slice();
+  let first=a.findIndex(Boolean);
+  for(let i=0;i<first;i++)out[i]=a[first];
+  let last=first;
+  for(let i=first+1;i<n;i++){
+    if(a[i]){
+      if(i-last>1){for(let j=last+1;j<i;j++){const t=(j-last)/(i-last);out[j]=a[last].map((p,k)=>({x:p.x+(a[i][k].x-p.x)*t,y:p.y+(a[i][k].y-p.y)*t,v:Math.min(p.v,a[i][k].v)*.5}))}}
+      last=i;
+    }
+  }
+  for(let i=last+1;i<n;i++)out[i]=a[last];
+  return out;
+}
+function smooth(a){
+  return a.map((f,i)=>f.map((p,k)=>{let x=0,y=0,c=0;for(let j=Math.max(0,i-1);j<=Math.min(a.length-1,i+1);j++){x+=a[j][k].x;y+=a[j][k].y;c++}return{x:x/c,y:y/c,v:p.v}}));
+}
+
+// ----- geometry -----
+const J=()=>hand==='R'?{S:12,E:14,W:16,H:24,K:26,A:28,oS:11}:{S:11,E:13,W:15,H:23,K:25,A:27,oS:12};
+function ang(a,b,c){const v1=[a.x-b.x,a.y-b.y],v2=[c.x-b.x,c.y-b.y];const d=(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)||1);return Math.acos(Math.max(-1,Math.min(1,d)))*180/Math.PI}
+const argmin=(arr,lo=0,hi=arr.length-1)=>{let b=lo;for(let i=lo;i<=hi;i++)if(arr[i]<arr[b])b=i;return b};
+const argmax=(arr,lo=0,hi=arr.length-1)=>{let b=lo;for(let i=lo;i<=hi;i++)if(arr[i]>arr[b])b=i;return b};
+
+function series(){
+  const j=J();
+  return{
+    elbow:frames.map(f=>ang(f[j.S],f[j.E],f[j.W])),
+    knee:frames.map(f=>ang(f[j.H],f[j.K],f[j.A])),
+    wy:frames.map(f=>f[j.W].y),
+    sy:frames.map(f=>f[j.S].y),
+    ny:frames.map(f=>f[0].y),
+    hy:frames.map(f=>(f[23].y+f[24].y)/2),
+  };
+}
+function detect(){
+  const s=series(),n=frames.length;
+  const peak=argmin(s.wy);
+  let set;
+  if(view==='side'){
+    const above=[];for(let i=0;i<=peak;i++)if(s.wy[i]<s.sy[i])above.push(i);
+    set=above.length?above.reduce((b,i)=>s.elbow[i]<s.elbow[b]?i:b,above[0]):argmin(s.elbow,0,peak);
+  }else{
+    set=0;for(let i=0;i<=peak;i++)if(s.wy[i]<s.ny[i]){set=i;break}
+  }
+  let rel=peak;
+  if(view==='side'){
+    const mx=Math.max(...s.elbow.slice(set,Math.min(n,peak+6)));
+    for(let i=set;i<n;i++)if(s.elbow[i]>=.93*mx){rel=i;break}
+  }else{
+    const span=s.sy[0]-s.wy[peak];
+    for(let i=set;i<=peak;i++)if(s.wy[i]-s.wy[peak]<span*.06){rel=i;break}
+  }
+  const dip=argmin(s.knee,0,Math.max(0,set));
+  let end=rel;
+  for(let i=rel;i<n;i++){if(s.wy[i]<s.ny[i]&&(view==='front'||s.elbow[i]>=140))end=i;else break}
+  ph={dip,set,rel,end};
+}
+function compute(){
+  if(!frames.length)return null;
+  const s=series(),j=J(),f=frames,n=f.length;
+  const g=(f[0][27].y+f[0][28].y)/2, head=g-f[0][0].y||1;
+  const sw=i=>Math.abs(f[i][11].x-f[i][12].x)||1;
+  const apex=argmin(s.hy);
+  const d=T[ph.rel]-T[apex];
+  const timing=d<-0.07?'On the way up':d>0.07?'On the way down':'At the top of the jump';
+  const m={};
+  if(view==='side'){
+    m.knee=180-s.knee[ph.dip];
+    m.elbowSet=s.elbow[ph.set];
+    m.elbowRel=s.elbow[ph.rel];
+    const S=f[ph.rel][j.S],W=f[ph.rel][j.W];
+    m.armRel=Math.atan2(S.y-W.y,Math.abs(W.x-S.x))*180/Math.PI;
+  }else{
+    m.flare=Math.abs(f[ph.set][j.E].x-f[ph.set][j.W].x)/sw(ph.set)*100;
+    let land=n-1;for(let i=apex;i<n;i++){const a=(f[i][27].y+f[i][28].y)/2;if(a>=g-head*.02){land=i;break}}
+    const hx=i=>(f[i][23].x+f[i][24].x)/2;
+    m.drift=Math.abs(hx(land)-hx(ph.dip))/sw(ph.dip)*100;
+  }
+  m.relH=(g-f[ph.rel][j.W].y)/head;
+  m.follow=T[ph.end]-T[ph.rel];
+  m.timing=timing;
+  const vis=[j.S,j.E,j.W].map(k=>f[ph.rel][k].v);
+  return{m,lowVis:Math.min(...vis)<.5};
+}
+function recompute(){if(!frames.length){renderMetrics();return}metrics=compute();renderMetrics();renderPhases();drawCur()}
+
+function rows(){
+  if(!metrics)return[];
+  return Object.entries(DEF).filter(([k,d])=>d.views.includes(view)&&metrics.m[k]!=null).map(([k,d])=>{
+    const v=metrics.m[k];if(d.info)return{k,d,v,bad:false};
+    const[lo,hi]=tgt(k);return{k,d,v,lo,hi,bad:v<lo||v>hi};
+  });
+}
+function renderMetrics(){
+  $('warn').innerHTML=metrics?.lowVis?'<div class="warn">The shooting arm is partly hidden at release, so these numbers may be off. Film from the shooting-arm side.</div>':'';
+  if(!metrics){$('metrics').innerHTML='<p class="empty">Measurements show here after a clip is analyzed.</p>';return}
+  $('metrics').innerHTML=rows().map(r=>`<div class="m ${r.bad?'bad':''}"><span class="l">${esc(r.d.l)}</span><span class="v">${esc(fmt(r.k,r.v))}</span><span class="t">${r.d.info?'When the ball leaves the hand':`Target ${fmt(r.k,r.lo)} to ${fmt(r.k,r.hi)} · ${r.bad?'work on':'in range'}`}</span></div>`).join('');
+}
+const PHN={dip:'Dip',set:'Set point',rel:'Release',end:'Follow-through end'};
+function renderPhases(){
+  $('phases').innerHTML=Object.entries(PHN).map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('')+`<span id="fr"></span>`;
+}
+$('phases').addEventListener('click',e=>{const b=e.target.closest('button');if(b)goto(ph[b.dataset.k])});
+$('markBtn').addEventListener('click',()=>{const k=$('markSel').value;ph[k]=+$('scrub').value;metrics=compute();renderMetrics();drawCur();toast(PHN[k]+' moved to this frame')});
+
+// ----- drawing -----
+const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
+function draw(i,arr=frames,bg){
+  if(bg)ctx.drawImage(bg,0,0,cv.width,cv.height);else if(src==='clip'&&vid.readyState>=2)ctx.drawImage(vid,0,0,cv.width,cv.height);else{ctx.fillStyle='#16171a';ctx.fillRect(0,0,cv.width,cv.height)}
+  const f=arr[i];if(!f)return;
+  const j=J(),hot=new Set([j.S,j.E,j.W,j.H,j.K,j.A]);
+  const lw=Math.max(3,cv.width/260);
+  ctx.lineCap='round';
+  for(const[a,b]of BONES){const h=hot.has(a)&&hot.has(b);ctx.strokeStyle=h?'#ff6a13':'rgba(255,255,255,.8)';ctx.lineWidth=h?lw*1.6:lw;ctx.beginPath();ctx.moveTo(f[a].x,f[a].y);ctx.lineTo(f[b].x,f[b].y);ctx.stroke()}
+  for(const k of[0,...hot]){ctx.fillStyle=hot.has(k)?'#fff':'#ff6a13';ctx.beginPath();ctx.arc(f[k].x,f[k].y,lw*1.4,0,7);ctx.fill()}
+  if(arr===frames){
+    label(f[j.E],Math.round(ang(f[j.S],f[j.E],f[j.W]))+'°',lw);
+    label(f[j.K],Math.round(ang(f[j.H],f[j.K],f[j.A]))+'°',lw);
+    const tag=ph&&Object.entries(ph).filter(([,v])=>v===i).map(([k])=>PHN[k]).join(' · ');
+    if(tag){const fs=Math.max(18,cv.width/40);ctx.font=`700 ${fs}px "Barlow Condensed",sans-serif`;const w=ctx.measureText(tag).width;ctx.fillStyle='#ff6a13';ctx.fillRect(12,12,w+20,fs*1.4);ctx.fillStyle='#fff';ctx.fillText(tag,22,12+fs*1.05)}
+  }
+}
+function label(p,t,lw){const fs=Math.max(16,cv.width/50);ctx.font=`600 ${fs}px Inter,sans-serif`;const w=ctx.measureText(t).width;const x=p.x+lw*3,y=p.y-lw*3;ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(x-4,y-fs,w+8,fs*1.3);ctx.fillStyle='#fff';ctx.fillText(t,x,y)}
+function drawCur(){if(frames.length)draw(+$('scrub').value)}
+async function goto(i){stop();$('scrub').value=i;if(src==='clip')await seek(T[i]+0.001);draw(i);const fr=$('fr');if(fr)fr.textContent=`Frame ${i+1} of ${frames.length}`}
+$('scrub').addEventListener('input',e=>goto(+e.target.value));
+
+function stop(){playing=false;vid.pause();$('play').textContent='Play slow'}
+$('play').addEventListener('click',()=>{
+  if(playing){stop();return}
+  if(src!=='clip')return;
+  playing=true;$('play').textContent='Pause';
+  if(+$('scrub').value>=frames.length-1)vid.currentTime=0;
+  vid.playbackRate=.5;vid.play().catch(()=>stop());
+  const tick=()=>{if(!playing)return;const i=Math.min(frames.length-1,Math.round(vid.currentTime*FPS));$('scrub').value=i;draw(i);const fr=$('fr');if(fr)fr.textContent=`Frame ${i+1} of ${frames.length}`;if(vid.ended||i>=frames.length-1){stop();return}requestAnimationFrame(tick)};
+  requestAnimationFrame(tick);
+});
+
+// ----- feedback -----
+function feedback(){
+  const r=rows(),bad=r.filter(x=>!x.d.info&&x.bad),good=r.filter(x=>!x.d.info&&!x.bad),tm=r.find(x=>x.k==='timing');
+  const L=[`${db.cur}: shot form check, ${new Date().toLocaleDateString()} (${view} view)`];
+  if(bad.length)L.push('','Work on:',...bad.map(x=>`- ${x.d.l}: ${fmt(x.k,x.v)} (target ${fmt(x.k,x.lo)} to ${fmt(x.k,x.hi)})`));
+  if(good.length)L.push('','Looking good:',...good.map(x=>`- ${x.d.l}: ${fmt(x.k,x.v)}`));
+  if(tm)L.push('',`Release timing: ${tm.v}`);
+  const n=$('noteIn').value.trim();if(n)L.push('','Coach note: '+n);
+  return L.join('\n');
+}
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(feedback());toast('Feedback copied. Paste it into a text or team chat.')}catch(e){toast('Copy was blocked by the browser')}});
+
+async function thumb(){
+  await goto(ph.rel);
+  const c=document.createElement('canvas'),w=240;c.width=w;c.height=Math.round(w*cv.height/cv.width);
+  c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7);
+}
+function saveShot(th,quiet){
+  if(!metrics)return;
+  P().shots.unshift({id:Date.now(),date:new Date().toISOString(),view,hand,made,note:$('noteIn').value.trim(),m:metrics.m,thumb:th,clip:clipName});
+  persist();renderHist();if(!quiet)toast('Saved to '+db.cur);
+}
+$('save').addEventListener('click',async()=>saveShot(await thumb()));
+
+function renderHist(){
+  const s=P()?.shots||[];
+  if(!s.length){$('hist').innerHTML='<p class="empty">No saved shots for this player yet. Analyze a clip and press Save.</p>';return}
+  const keys=['knee','elbowSet','elbowRel','armRel','relH','follow','flare','drift'].filter(k=>s.some(x=>x.m[k]!=null));
+  const cell=(x,k)=>{const v=x.m[k];if(v==null)return '';const[lo,hi]=tgt(k);const bad=v<lo||v>hi;return `<span class="dot ${bad?'bad':''}"></span>${esc(fmt(k,v))}`};
+  $('hist').innerHTML=`<table class="stack"><thead><tr><th>Release</th><th>Date</th><th>Result</th>${keys.map(k=>`<th>${esc(DEF[k].l)}</th>`).join('')}<th>Note</th><th></th></tr></thead><tbody>${s.map(x=>`<tr><td>${x.thumb?`<img src="${esc(x.thumb)}" alt="Release frame">`:''}</td><td>${esc(new Date(x.date).toLocaleDateString())}<br><span class="note">${esc(x.view)} view</span></td><td>${x.made==='made'?'Made':x.made==='miss'?'Missed':''}</td>${keys.map(k=>`<td>${cell(x,k)}</td>`).join('')}<td>${esc(x.note)}</td><td><button data-del="${x.id}" aria-label="Delete shot">Delete</button></td></tr>`).join('')}</tbody></table>`;
+}
+let pendingDel=null;
+$('hist').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;
+  if(pendingDel!==b.dataset.del){pendingDel=b.dataset.del;b.textContent='Tap again to delete';return}
+  P().shots=P().shots.filter(x=>String(x.id)!==b.dataset.del);pendingDel=null;persist();renderHist()});
+
+// ----- live camera -----
+const cam=$('cam');let live=null;
+$('liveBtn').addEventListener('click',()=>live?liveOff():liveOn());
+async function liveOn(){
+  stop();
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},frameRate:{ideal:60},width:{ideal:1280},height:{ideal:720}}})}
+  catch(e){toast('The camera is blocked here. Allow camera access, or open the hosted version of this page.');return}
+  try{
+    const lm=await getLandmarker('lite');busy(false);
+    cam.srcObject=stream;await cam.play();
+    VW=cam.videoWidth;VH=cam.videoHeight;cv.width=VW;cv.height=VH;
+    src='live';clipName='Live';frames=[];T=[];metrics=null;ph=null;renderMetrics();
+    drop.hidden=true;$('phases').innerHTML='';$('mark').hidden=true;$('scrub').disabled=true;$('play').hidden=true;$('save').disabled=true;$('copy').disabled=true;
+    $('liveBtn').textContent='Stop live';$('liveBar').hidden=false;
+    live={stream,lm,buf:[],ts:[],state:'idle',n:0,start:0,peak:1e9,thumb:'',banner:'',bannerT:0,cool:0};
+    next();
+  }catch(e){busy(false);stream.getTracks().forEach(t=>t.stop());toast(e.message||'Live mode could not start')}
+}
+async function liveOff(){
+  if(!live)return;
+  live.stream.getTracks().forEach(t=>t.stop());live=null;cam.srcObject=null;
+  $('liveBtn').textContent='Live camera';$('liveBar').hidden=true;
+  if(frames.length){$('scrub').max=frames.length-1;$('scrub').disabled=false;$('mark').hidden=false;renderPhases();goto(ph.rel)}
+  else{drop.hidden=false;ctx.clearRect(0,0,cv.width,cv.height)}
+}
+function next(){if(!live)return;if(cam.requestVideoFrameCallback)cam.requestVideoFrameCallback(tickLive);else requestAnimationFrame(tickLive)}
+function tickLive(){
+  const L=live;if(!L)return;
+  const now=performance.now(),t=now/1000;
+  let pts=null;
+  try{const r=L.lm.detectForVideo(cam,now);const q=r.landmarks?.[0];if(q)pts=q.map(p=>({x:p.x*VW,y:p.y*VH,v:p.visibility??1}))}catch(e){}
+  L.buf.push({t,p:pts});while(L.buf.length&&L.buf[0].t<t-5)L.buf.shift();
+  L.ts.push(now);while(L.ts.length&&L.ts[0]<now-1000)L.ts.shift();
+  draw(0,[pts],cam);
+  const j=J(),lw=Math.max(3,cv.width/260);
+  if(pts){
+    label(pts[j.E],Math.round(ang(pts[j.S],pts[j.E],pts[j.W]))+'°',lw);
+    label(pts[j.K],Math.round(ang(pts[j.H],pts[j.K],pts[j.A]))+'°',lw);
+    const wy=pts[j.W].y,above=wy<pts[0].y,below=wy>pts[j.S].y;
+    if(L.state==='idle'&&above&&t>L.cool){L.state='shot';L.start=t;L.peak=1e9}
+    if(L.state==='shot'){
+      if(wy<L.peak){L.peak=wy;L.thumb=snap()}
+      if(below||t-L.start>3)finishShot(t);
+    }
+  }
+  const fs=Math.max(18,cv.width/40);ctx.font=`700 ${fs}px "Barlow Condensed",sans-serif`;
+  const hud=`LIVE · ${L.ts.length} fps · ${L.n} shot${L.n===1?'':'s'}`;
+  ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(12,12,ctx.measureText(hud).width+20,fs*1.4);ctx.fillStyle='#fff';ctx.fillText(hud,22,12+fs*1.05);
+  if(L.banner&&t-L.bannerT<3){const w=ctx.measureText(L.banner).width;ctx.fillStyle='#ff6a13';ctx.fillRect(12,cv.height-fs*1.4-12,w+20,fs*1.4);ctx.fillStyle='#fff';ctx.fillText(L.banner,22,cv.height-12-fs*.35)}
+  next();
+}
+function snap(){const c=document.createElement('canvas'),w=240;c.width=w;c.height=Math.round(w*cv.height/cv.width);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)}
+function finishShot(t){
+  const L=live;L.state='idle';L.cool=t+0.5;
+  const win=L.buf.filter(b=>b.t>=L.start-1.6);
+  if(win.filter(b=>b.p).length<15)return;
+  const t0=win[0].t;
+  frames=smooth(fill(win.map(b=>b.p)));T=win.map(b=>b.t-t0);
+  detect();metrics=compute();renderMetrics();
+  $('save').disabled=false;$('copy').disabled=false;
+  L.n++;
+  const bad=rows().filter(r=>!r.d.info&&r.bad);
+  L.banner=`Shot ${L.n}: `+(bad.length?'work on '+bad.map(r=>r.d.l.toLowerCase()).slice(0,2).join(', '):'all in range');L.bannerT=t;
+  made='';for(const x of $('made').children)x.classList.toggle('on',x.dataset.v==='');
+  if($('autoSave').checked)saveShot(L.thumb,true);
+}
+
+renderPlayers();
+}
+</script>
+</body>
+</html>
