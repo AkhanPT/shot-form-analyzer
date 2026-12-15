@@ -71,6 +71,17 @@ td img{width:72px;border-radius:4px;display:block}
 .empty{color:var(--mute);font-size:15px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
+#camHelp{background:light-dark(#fff1e8,#2b1a10);border-radius:12px;padding:14px 16px;margin-top:12px;font-size:15px}
+#camHelp h3{margin-bottom:6px}#camHelp ol{margin:6px 0;padding-left:22px}#camHelp li{margin:4px 0}
+#camHelp .controls{margin-top:10px}a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;text-decoration:none}a.btn.pri{background:var(--acc);color:var(--acc-ink)!important}#camHelp a{color:inherit;font-weight:600}
+dialog#replay{border:0;border-radius:12px;padding:0;background:var(--court);color:#fff;width:min(960px,96vw);max-height:94vh}
+dialog#replay::backdrop{background:rgba(0,0,0,.7)}
+dialog#replay video{display:block;width:100%;max-height:72vh;background:#000}
+dialog#replay .controls{padding:0 12px 12px;margin-top:10px}
+dialog#replay .controls button{background:#2a2c31;border-color:#3a3c42;color:#fff}
+dialog#replay .controls button.on{border-color:var(--acc)}dialog#replay .seg button{white-space:nowrap}
+dialog#replay p{margin:10px 12px 0;font-size:14px;color:#c9cbd0}
+.hb{display:flex;flex-wrap:wrap;gap:6px}.hb button{min-height:40px;padding:0 12px;font-size:14px}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style>
@@ -98,6 +109,8 @@ td img{width:72px;border-radius:4px;display:block}
       <button id="another">New clip</button>
       <button id="liveBtn" class="pri">Live camera</button>
     </div>
+    <div id="camHelp" role="alert" hidden></div>
+    <input type="file" id="capFile" accept="video/*" capture="environment" hidden>
     <div class="controls" id="liveBar" hidden>
       <label style="margin:0;display:flex;gap:8px;align-items:center"><input type="checkbox" id="autoSave" checked style="width:22px;height:22px;accent-color:var(--acc)"> Save every shot to the player's history</label>
     </div>
@@ -144,10 +157,20 @@ td img{width:72px;border-radius:4px;display:block}
   <section class="hist">
     <h2 id="histH">History</h2>
     <div class="scroll" id="hist"></div>
-    <p class="note">History is saved in this browser only, on this device. Clips are not uploaded anywhere; analysis runs on your device.</p>
+    <p class="note">History and shot videos are saved in this browser only, on this device. Nothing is uploaded; analysis runs on your device. Clearing the browser's data deletes them, so download any video you want to keep for good.</p>
   </section>
 </main>
 <div class="toast" id="toast" role="status"></div>
+<dialog id="replay" aria-label="Shot video">
+  <p id="rpT"></p>
+  <video id="rpV" controls playsinline></video>
+  <div class="controls">
+    <span class="seg" id="rpS"><button data-v="0.25">¼ speed</button><button data-v="0.5">½ speed</button><button data-v="1" class="on">Full</button></span>
+    <button id="rpShot">Jump to the shot</button>
+    <button id="rpDl">Download</button>
+    <button id="rpX" style="margin-left:auto">Close</button>
+  </div>
+</dialog>
 <video id="vid" muted playsinline preload="auto" hidden></video>
 <video id="cam" muted playsinline autoplay hidden></video>
 
@@ -177,6 +200,13 @@ const fmt=(k,v)=>v==null?'–':k==='relH'?v.toFixed(2)+'×':k==='follow'?v.toFix
 const KEY='sfa.v1';
 let db={players:{},cur:''};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.players)db=s}catch(e){}
+// shot videos live in IndexedDB (too big for localStorage), keyed by shot id
+const vids=(()=>{let p;
+  const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('sfa-videos',1);r.onupgradeneeded=()=>r.result.createObjectStore('v');r.onsuccess=()=>res(r.result);r.onerror=()=>{p=null;rej(r.error)}}));
+  const tx=(mode,fn)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('v',mode);const q=fn(t.objectStore('v'));t.oncomplete=()=>res(q.result);t.onerror=t.onabort=()=>rej(t.error)}));
+  return{put:(k,v)=>tx('readwrite',s=>s.put(v,k)),get:k=>tx('readonly',s=>s.get(k)),del:k=>tx('readwrite',s=>s.delete(k))};
+})();
+let curClip=null;
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Could not save in this browser')}};
 if(!Object.keys(db.players).length){db.players['Sample player']={targets:{},shots:[]};db.cur='Sample player'}
 const P=()=>db.players[db.cur];
@@ -219,6 +249,7 @@ drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over
 drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
 drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');const f=e.dataTransfer.files[0];if(f)analyze(f)});
 $('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)analyze(f);e.target.value=''});
+$('capFile').addEventListener('change',e=>{const f=e.target.files[0];if(f){$('camHelp').hidden=true;analyze(f)}e.target.value=''});
 
 // ----- engine -----
 async function loadModel(name,label){
@@ -246,7 +277,7 @@ async function getLandmarker(kind='full'){
 const seek=t=>new Promise(r=>{const h=()=>{vid.removeEventListener('seeked',h);r()};vid.addEventListener('seeked',h);vid.currentTime=t});
 
 async function analyze(file){
-  stop();await liveOff();clipName=file.name;src='clip';
+  stop();await liveOff();clipName=file.name;src='clip';curClip=Promise.resolve({blob:file,off:0});
   try{
     const lm=await getLandmarker();
     busy(true,'Opening the clip',0);
@@ -275,7 +306,7 @@ async function analyze(file){
     $('noteIn').value='';
     detect();recompute();
     goto(ph.rel);
-  }catch(e){toast(e.message||'Something went wrong');console.error(e);frames=[];metrics=null;drop.hidden=false;$('phases').innerHTML='';$('mark').hidden=true;['scrub','play','save','copy'].forEach(i=>$(i).disabled=true);renderMetrics();ctx.clearRect(0,0,cv.width,cv.height)}
+  }catch(e){toast(e.message||'Something went wrong');console.error(e);curClip=null;frames=[];metrics=null;drop.hidden=false;$('phases').innerHTML='';$('mark').hidden=true;['scrub','play','save','copy'].forEach(i=>$(i).disabled=true);renderMetrics();ctx.clearRect(0,0,cv.width,cv.height)}
   busy(false);
 }
 
@@ -435,33 +466,149 @@ async function thumb(){
   const c=document.createElement('canvas'),w=240;c.width=w;c.height=Math.round(w*cv.height/cv.width);
   c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7);
 }
-function saveShot(th,quiet){
+async function saveShot(th,quiet,clip){
   if(!metrics)return;
-  P().shots.unshift({id:Date.now(),date:new Date().toISOString(),view,hand,made,note:$('noteIn').value.trim(),m:metrics.m,thumb:th,clip:clipName});
-  persist();renderHist();if(!quiet)toast('Saved to '+db.cur);
+  const who=db.cur,shot={id:Date.now(),date:new Date().toISOString(),view,hand,made,note:$('noteIn').value.trim(),m:metrics.m,thumb:th,clip:clipName};
+  P().shots.unshift(shot);
+  persist();renderHist();if(!quiet)toast('Saved to '+who);
+  if(!clip)return;
+  try{
+    const c=await clip;if(!c?.blob?.size)return;
+    await vids.put(shot.id,c.blob);
+    shot.vid={off:c.off||0,type:c.blob.type||'video/mp4',size:c.blob.size};
+    persist();renderHist();
+    navigator.storage?.persist?.().catch(()=>{});
+  }catch(e){console.error(e);toast('The video could not be kept in this browser (storage full or blocked)')}
 }
-$('save').addEventListener('click',async()=>saveShot(await thumb()));
+$('save').addEventListener('click',async()=>saveShot(await thumb(),false,curClip));
 
 function renderHist(){
   const s=P()?.shots||[];
   if(!s.length){$('hist').innerHTML='<p class="empty">No saved shots for this player yet. Analyze a clip and press Save.</p>';return}
   const keys=['knee','elbowSet','elbowRel','armRel','relH','follow','flare','drift'].filter(k=>s.some(x=>x.m[k]!=null));
   const cell=(x,k)=>{const v=x.m[k];if(v==null)return '';const[lo,hi]=tgt(k);const bad=v<lo||v>hi;return `<span class="dot ${bad?'bad':''}"></span>${esc(fmt(k,v))}`};
-  $('hist').innerHTML=`<table class="stack"><thead><tr><th>Release</th><th>Date</th><th>Result</th>${keys.map(k=>`<th>${esc(DEF[k].l)}</th>`).join('')}<th>Note</th><th></th></tr></thead><tbody>${s.map(x=>`<tr><td>${x.thumb?`<img src="${esc(x.thumb)}" alt="Release frame">`:''}</td><td>${esc(new Date(x.date).toLocaleDateString())}<br><span class="note">${esc(x.view)} view</span></td><td>${x.made==='made'?'Made':x.made==='miss'?'Missed':''}</td>${keys.map(k=>`<td>${cell(x,k)}</td>`).join('')}<td>${esc(x.note)}</td><td><button data-del="${x.id}" aria-label="Delete shot">Delete</button></td></tr>`).join('')}</tbody></table>`;
+  $('hist').innerHTML=`<table class="stack"><thead><tr><th>Release</th><th>Date</th><th>Result</th>${keys.map(k=>`<th>${esc(DEF[k].l)}</th>`).join('')}<th>Note</th><th></th></tr></thead><tbody>${s.map(x=>`<tr><td>${x.thumb?`<img src="${esc(x.thumb)}" alt="Release frame">`:''}</td><td>${esc(new Date(x.date).toLocaleDateString())}<br><span class="note">${esc(x.view)} view</span></td><td>${x.made==='made'?'Made':x.made==='miss'?'Missed':''}</td>${keys.map(k=>`<td>${cell(x,k)}</td>`).join('')}<td>${esc(x.note)}</td><td><div class="hb">${x.vid?`<button data-watch="${x.id}">Watch</button><button data-dl="${x.id}">Download</button>`:''}<button data-del="${x.id}" aria-label="Delete shot">Delete</button></div></td></tr>`).join('')}</tbody></table>`;
 }
 let pendingDel=null;
-$('hist').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;
+$('hist').addEventListener('click',e=>{
+  const w=e.target.closest('[data-watch]');if(w)return watch(w.dataset.watch);
+  const d=e.target.closest('[data-dl]');if(d)return download(d.dataset.dl);
+  const b=e.target.closest('[data-del]');if(!b)return;
   if(pendingDel!==b.dataset.del){pendingDel=b.dataset.del;b.textContent='Tap again to delete';return}
-  P().shots=P().shots.filter(x=>String(x.id)!==b.dataset.del);pendingDel=null;persist();renderHist()});
+  const s=P().shots.find(x=>String(x.id)===b.dataset.del);
+  P().shots=P().shots.filter(x=>x!==s);pendingDel=null;persist();renderHist();
+  if(s?.vid)vids.del(s.id).catch(()=>{})});
+
+// ----- shot video replay and download -----
+const rp=$('replay'),rpV=$('rpV');let rpShot=null;
+const findShot=id=>P().shots.find(x=>String(x.id)===String(id));
+const extOf=t=>/mp4/.test(t)?'mp4':/quicktime/.test(t)?'mov':'webm';
+async function getVid(s){const b=await vids.get(s.id).catch(()=>null);if(!b)toast('This video is no longer stored in this browser');return b}
+async function watch(id){
+  const s=findShot(id);if(!s)return;const b=await getVid(s);if(!b)return;
+  rpShot=s;if(rpV.src)URL.revokeObjectURL(rpV.src);
+  $('rpT').textContent=`${db.cur} · ${new Date(s.date).toLocaleString()}${s.made==='made'?' · Made':s.made==='miss'?' · Missed':''}${s.note?' · '+s.note:''}`;
+  $('rpShot').hidden=!(s.vid.off>0.2);
+  rpV.src=URL.createObjectURL(b);
+  rpV.onloadedmetadata=()=>{
+    rpV.playbackRate=+$('rpS').querySelector('.on').dataset.v;
+    // recordings made in the browser can report no length until scanned; jump to the shot once known
+    if(!isFinite(rpV.duration)){rpV.ondurationchange=()=>{if(isFinite(rpV.duration)){rpV.ondurationchange=null;rpV.currentTime=s.vid.off}};rpV.currentTime=1e7}
+    else rpV.currentTime=s.vid.off;
+  };
+  rp.showModal?rp.showModal():rp.setAttribute('open','');
+}
+seg('rpS',v=>{rpV.playbackRate=+v});
+$('rpShot').addEventListener('click',()=>{if(rpShot){rpV.currentTime=rpShot.vid.off;rpV.play().catch(()=>{})}});
+$('rpDl').addEventListener('click',()=>rpShot&&download(rpShot.id));
+const closeRp=()=>{rpV.pause();rp.close?rp.close():rp.removeAttribute('open')};
+$('rpX').addEventListener('click',closeRp);
+rp.addEventListener('close',()=>rpV.pause());
+async function download(id){
+  const s=findShot(id);if(!s)return;const b=await getVid(s);if(!b)return;
+  const d=new Date(s.date),stamp=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}${String(d.getSeconds()).padStart(2,'0')}`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`${db.cur.replace(/[^\w-]+/g,'_')}_shot_${stamp}.${extOf(b.type||s.vid.type)}`;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
 
 // ----- live camera -----
 const cam=$('cam');let live=null;
 $('liveBtn').addEventListener('click',()=>live?liveOff():liveOn());
+const HOSTED='https://akhanpt.github.io/shot-form-analyzer/';
+const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),ANDROID=/Android/.test(UA);
+const embedded=(()=>{try{return self!==top}catch(e){return true}})();
+function policyBlocks(){const pp=document.permissionsPolicy||document.featurePolicy;try{return pp?!pp.allowsFeature('camera'):false}catch(e){return false}}
+function camWhy(e){
+  if(!window.isSecureContext)return 'insecure';
+  if(!navigator.mediaDevices?.getUserMedia)return embedded?'embedded':'unsupported';
+  const n=e?.name||'';
+  if(n==='NotFoundError'||n==='OverconstrainedError'||n==='DevicesNotFoundError')return 'nocam';
+  if(n==='NotReadableError'||n==='TrackStartError'||n==='AbortError')return 'busy';
+  if(policyBlocks()||(embedded&&/Security|NotSupported/.test(n)))return 'embedded';
+  return 'denied';
+}
+function camHelp(why){
+  const onHosted=location.href.startsWith(HOSTED),open=`<a href="${HOSTED}" target="_blank" rel="noopener">${HOSTED.replace('https://','')}</a>`;
+  const steps=IOS?`<ol><li>In Safari, tap the <b>aA</b> (or page settings) button in the address bar, then <b>Website Settings</b>.</li><li>Set <b>Camera</b> to <b>Allow</b> (or Ask), then reload the page.</li><li>Still blocked? Open the iPhone <b>Settings</b> app, go to <b>Apps</b> (or scroll down), <b>Safari</b>, <b>Camera</b>, and pick <b>Allow</b> or <b>Ask</b>. If you use Chrome on iPhone, do the same under <b>Chrome</b>.</li></ol>`
+   :ANDROID?`<ol><li>In Chrome, tap the icon at the left of the address bar, then <b>Permissions</b> (or <b>Site settings</b>).</li><li>Turn <b>Camera</b> on, then reload the page.</li><li>Still blocked? Open the phone's <b>Settings</b>, <b>Apps</b>, <b>Chrome</b>, <b>Permissions</b>, <b>Camera</b>, and pick <b>Allow only while using the app</b>.</li></ol>`
+   :`<ol><li>Click the icon at the left of the address bar (a lock, sliders or a camera with a red cross).</li><li>Set <b>Camera</b> to <b>Allow</b>, then reload the page.</li><li>Still blocked? Check your computer's privacy settings allow the browser to use the camera (on a Mac: System Settings, Privacy &amp; Security, Camera).</li></ol>`;
+  const T={
+    embedded:['This preview can\'t use the camera',`You're seeing the app inside another page (like the Claude preview), and that page isn't allowed to turn on the camera, whatever your settings are. Open the full app instead: ${open}. Uploading clips still works here.`],
+    insecure:['This link can\'t use the camera',`Browsers only share the camera with secure (https) pages. Open the full app instead: ${open}.`],
+    unsupported:['This browser can\'t use the camera',`If you opened the link from a text, email or team chat app, its built-in browser may not allow the camera. Open the link in ${IOS?'Safari':'Chrome'} instead${onHosted?'':': '+open}.`],
+    nocam:['No camera was found','Make sure the device has a camera and nothing has switched it off, then try again.'],
+    busy:['Another app is using the camera','Close the camera, FaceTime, video call or any other app or tab using the camera, then try again.'],
+    denied:['Camera access is turned off for this page','Your browser said no to the camera. This is usually because "Don\'t allow" was tapped once and the browser remembered it. To turn it back on:'+steps]
+  }[why];
+  const h=$('camHelp');
+  h.innerHTML=`<h3>${T[0]}</h3><div>${T[1]}</div><p style="margin:8px 0 0">No luck? You can always record with your phone's own camera app and it will be analyzed and kept here.</p><div class="controls">${why==='embedded'||why==='insecure'?`<a class="btn pri" href="${HOSTED}" target="_blank" rel="noopener">Open the full app</a>`:`<button class="pri" id="camRetry">Try again</button>`}<button id="camRec">Record with phone camera</button><button id="camX">Close</button></div>`;
+  h.hidden=false;h.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+$('camHelp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='camRetry'){$('camHelp').hidden=true;liveOn()}
+  else if(b.id==='camRec')$('capFile').click();
+  else if(b.id==='camX')$('camHelp').hidden=true});
+
+// ----- live recording: two overlapping recorders so a clip always holds a few seconds before the shot -----
+const REC_MIME=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(m=>window.MediaRecorder?.isTypeSupported?.(m))||'';
+function newRec(L){
+  if(!window.MediaRecorder)return null;
+  try{
+    const r=new MediaRecorder(L.stream,{...(REC_MIME?{mimeType:REC_MIME}:{}),videoBitsPerSecond:3e6});
+    r.chunks=[];r.t0=performance.now()/1000;
+    r.ondataavailable=e=>{if(e.data?.size)r.chunks.push(e.data)};
+    r.onstart=()=>{r.t0=performance.now()/1000};
+    r.start(500);return r;
+  }catch(e){console.warn('Recording not available',e);return null}
+}
+function cycleRecs(L,t){
+  if(L.noRec)return;
+  L.recs=L.recs.filter(r=>{if(t-r.t0>12){try{r.stop()}catch(e){}return false}return true});
+  const newest=L.recs[L.recs.length-1];
+  if(!newest||t-newest.t0>=6){const r=newRec(L);if(r)L.recs.push(r);else L.noRec=true}
+}
+function claimClip(L,from){
+  if(!L.recs.length)return null;
+  const cands=L.recs.filter(r=>r.t0<=from);
+  const r=cands.length?cands[cands.length-1]:L.recs[0];
+  L.recs=L.recs.filter(x=>x!==r);
+  const off=Math.max(0,from-r.t0);
+  const p=new Promise(res=>{r.onstop=()=>res({blob:new Blob(r.chunks,{type:(r.mimeType||REC_MIME||'video/webm').split(';')[0]}),off});r.onerror=()=>res(null)});
+  r.done=()=>{if(r.state!=='inactive')try{r.stop()}catch(e){}};
+  L.claimed.push(r);setTimeout(()=>{r.done();L.claimed=L.claimed.filter(x=>x!==r)},800);
+  return p;
+}
+
 async function liveOn(){
-  stop();
+  stop();$('camHelp').hidden=true;
   let stream;
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},frameRate:{ideal:60},width:{ideal:1280},height:{ideal:720}}})}
-  catch(e){toast('The camera is blocked here. Allow camera access, or open the hosted version of this page.');return}
+  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){camHelp(camWhy());return}
+  const want={audio:false,video:{facingMode:{ideal:'environment'},frameRate:{ideal:60},width:{ideal:1280},height:{ideal:720}}};
+  try{stream=await navigator.mediaDevices.getUserMedia(want)}
+  catch(e){
+    if(e?.name==='OverconstrainedError'){try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:true})}catch(e2){e=e2}}
+    if(!stream){console.warn('Camera error',e);camHelp(camWhy(e));return}
+  }
   try{
     const lm=await getLandmarker('lite');busy(false);
     cam.srcObject=stream;await cam.play();
@@ -469,13 +616,16 @@ async function liveOn(){
     src='live';clipName='Live';frames=[];T=[];metrics=null;ph=null;renderMetrics();
     drop.hidden=true;$('phases').innerHTML='';$('mark').hidden=true;$('scrub').disabled=true;$('play').hidden=true;$('save').disabled=true;$('copy').disabled=true;
     $('liveBtn').textContent='Stop live';$('liveBar').hidden=false;
-    live={stream,lm,buf:[],ts:[],state:'idle',n:0,start:0,peak:1e9,thumb:'',banner:'',bannerT:0,cool:0};
+    live={stream,lm,buf:[],ts:[],state:'idle',n:0,start:0,peak:1e9,thumb:'',banner:'',bannerT:0,cool:0,recs:[],claimed:[],noRec:false};
+    cycleRecs(live,performance.now()/1000);
     next();
   }catch(e){busy(false);stream.getTracks().forEach(t=>t.stop());toast(e.message||'Live mode could not start')}
 }
 async function liveOff(){
   if(!live)return;
-  live.stream.getTracks().forEach(t=>t.stop());live=null;cam.srcObject=null;
+  const L=live;live=null;
+  L.claimed.forEach(r=>r.done());L.recs.forEach(r=>{try{r.stop()}catch(e){}});
+  L.stream.getTracks().forEach(t=>t.stop());cam.srcObject=null;
   $('liveBtn').textContent='Live camera';$('liveBar').hidden=true;
   if(frames.length){$('scrub').max=frames.length-1;$('scrub').disabled=false;$('mark').hidden=false;renderPhases();goto(ph.rel)}
   else{drop.hidden=false;ctx.clearRect(0,0,cv.width,cv.height)}
@@ -484,6 +634,7 @@ function next(){if(!live)return;if(cam.requestVideoFrameCallback)cam.requestVide
 function tickLive(){
   const L=live;if(!L)return;
   const now=performance.now(),t=now/1000;
+  cycleRecs(L,t);
   let pts=null;
   try{const r=L.lm.detectForVideo(cam,now);const q=r.landmarks?.[0];if(q)pts=q.map(p=>({x:p.x*VW,y:p.y*VH,v:p.visibility??1}))}catch(e){}
   L.buf.push({t,p:pts});while(L.buf.length&&L.buf[0].t<t-5)L.buf.shift();
@@ -512,6 +663,7 @@ function finishShot(t){
   const win=L.buf.filter(b=>b.t>=L.start-1.6);
   if(win.filter(b=>b.p).length<15)return;
   const t0=win[0].t;
+  curClip=claimClip(L,t0);
   frames=smooth(fill(win.map(b=>b.p)));T=win.map(b=>b.t-t0);
   detect();metrics=compute();renderMetrics();
   $('save').disabled=false;$('copy').disabled=false;
@@ -519,7 +671,7 @@ function finishShot(t){
   const bad=rows().filter(r=>!r.d.info&&r.bad);
   L.banner=`Shot ${L.n}: `+(bad.length?'work on '+bad.map(r=>r.d.l.toLowerCase()).slice(0,2).join(', '):'all in range');L.bannerT=t;
   made='';for(const x of $('made').children)x.classList.toggle('on',x.dataset.v==='');
-  if($('autoSave').checked)saveShot(L.thumb,true);
+  if($('autoSave').checked)saveShot(L.thumb,true,curClip);
 }
 
 renderPlayers();
