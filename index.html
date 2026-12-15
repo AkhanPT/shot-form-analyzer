@@ -71,6 +71,41 @@ td img{width:72px;border-radius:4px;display:block}
 .empty{color:var(--mute);font-size:15px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
+#camHelp{background:light-dark(#fff1e8,#2b1a10);border-radius:12px;padding:14px 16px;margin-top:12px;font-size:15px}
+#camHelp h3{margin-bottom:6px}#camHelp ol{margin:6px 0;padding-left:22px}#camHelp li{margin:4px 0}
+#camHelp .controls{margin-top:10px}a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;text-decoration:none}a.btn.pri{background:var(--acc);color:var(--acc-ink)!important}#camHelp a{color:inherit;font-weight:600}
+dialog#replay{border:0;border-radius:12px;padding:0;background:var(--court);color:#fff;width:min(960px,96vw);max-height:94vh}
+dialog#replay::backdrop{background:rgba(0,0,0,.7)}
+dialog#replay video{display:block;width:100%;max-height:72vh;background:#000}
+dialog#replay .controls{padding:0 12px 12px;margin-top:10px}
+dialog#replay .controls button{background:#2a2c31;border-color:#3a3c42;color:#fff}
+dialog#replay .controls button.on{border-color:var(--acc)}dialog#replay .seg button{white-space:nowrap}
+dialog#replay p{margin:10px 12px 0;font-size:14px;color:#c9cbd0}
+.hb{display:flex;flex-wrap:wrap;gap:6px}.hb button{min-height:40px;padding:0 12px;font-size:14px}
+.sess{background:var(--card);border-radius:12px;padding:14px 16px;margin-top:12px}
+.sess .bar,.rbar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:8px 0}.sess .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.rh{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:12px}.rh h2{margin:0}
+.sum{font-size:17px;margin:0 0 16px;max-width:900px}
+.recs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-bottom:20px}
+.rec{background:var(--card);border-radius:12px;padding:14px 16px;border-top:4px solid var(--acc)}
+.rec.info{border-top-color:var(--mute)}
+.rec .k{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.rec h3{margin:4px 0 8px}.rec p{margin:6px 0;font-size:15px}.rec b{font-weight:600}
+.cons td{vertical-align:middle}
+.strip{position:relative;height:34px;min-width:180px;margin:0 8px}
+.strip .band{position:absolute;top:5px;bottom:5px;background:var(--card);border:1px solid var(--line);border-radius:4px}
+.strip .avg{position:absolute;top:2px;bottom:2px;border-left:2px dashed var(--mute)}
+.strip .sd{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
+.strip .sd.un{opacity:.5;width:9px;height:9px;margin:-4.5px 0 0 -4.5px}
+.strip .sd.miss{background:var(--bg);border:2px solid var(--ink)}
+.strip .sd.out{background:var(--acc)}.strip .sd.miss.out{background:var(--bg);border-color:var(--acc)}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.pill.bad{border-color:var(--acc);color:light-dark(#b84300,#ff9a5c)}
+.pill.ok{border-color:light-dark(#9fc9a6,#3d6b45)}
+.st button{min-height:36px;padding:0 10px;font-size:13px}
+tr.ex td{opacity:.45}
+.also li{margin:6px 0}
+@media(max-width:600px){.strip{min-width:0;margin:4px 6px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style>
@@ -86,20 +121,35 @@ td img{width:72px;border-radius:4px;display:block}
         <div>
           <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="44" fill="#ff6a13"/><path d="M16 60h88M60 16v88M28 28c18 14 18 50 0 64M92 28c-18 14-18 50 0 64" stroke="#1d1d1f" stroke-width="4" fill="none"/></svg>
           <div class="big">Drop a shot clip here, or tap to choose</div>
-          <small>Phone on a tripod at chest height, 4 to 6 m away. Side view facing the shooting arm, whole body in frame, one shot per clip, under 10 seconds. Film at 60 fps if your phone allows it. Or press Live camera to score shots as they happen.</small>
+          <small>Phone on a tripod at chest height, 4 to 6 m away. Side view facing the shooting arm, whole body in frame, one shot per clip, under 10 seconds (or one longer video of a whole shooting session, which is split into shots for you). Film at 60 fps if your phone allows it. Or press Live camera to score shots as they happen.</small>
         </div>
       </div>
       <div id="busy"><span id="busyT">Loading</span><div class="bar"><i id="busyB"></i></div></div>
     </div>
-    <input type="file" id="file" accept="video/*" hidden>
+    <input type="file" id="file" accept="video/*" multiple hidden>
     <div class="controls">
       <button id="play" disabled>Play slow</button>
       <input type="range" id="scrub" min="0" max="0" value="0" disabled aria-label="Frame">
       <button id="another">New clip</button>
       <button id="liveBtn" class="pri">Live camera</button>
     </div>
+    <div id="camHelp" role="alert" hidden></div>
+    <input type="file" id="capFile" accept="video/*" capture="environment" hidden>
     <div class="controls" id="liveBar" hidden>
       <label style="margin:0;display:flex;gap:8px;align-items:center"><input type="checkbox" id="autoSave" checked style="width:22px;height:22px;accent-color:var(--acc)"> Save every shot to the player's history</label>
+    </div>
+    <div class="sess" id="sessBox">
+      <div id="sessIdle">
+        <h3>Shooting session</h3>
+        <p class="note">Film a set of shots in a row. The app compares them to find what the player does the same way every time (habits) and what changes from shot to shot, then suggests what to fix first.</p>
+        <div class="controls"><label for="sessN" style="margin:0">Shots</label><input type="number" id="sessN" value="10" min="3" max="50" inputmode="numeric" style="width:84px"><button class="pri" id="sessGo">Start session</button></div>
+      </div>
+      <div id="sessOn" hidden>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between"><h3 id="sessProg">Session</h3><span class="note" id="sessWho" style="margin:0"></span></div>
+        <div class="bar"><i id="sessBar"></i></div>
+        <p class="note">Press <b>Live camera</b> and shoot (each shot is saved by itself), or <b>Upload video</b>: one video of all the shots, or several clips at once.</p>
+        <div class="controls"><button id="sessUp">Upload video</button><button id="sessEnd">Finish session</button></div>
+      </div>
     </div>
     <div class="phases" id="phases"></div>
     <div class="controls" id="mark" hidden>
@@ -141,13 +191,28 @@ td img{width:72px;border-radius:4px;display:block}
     </section>
   </aside>
 
+  <section class="hist" id="repS" hidden>
+    <div class="rh"><h2 id="repH">Session report</h2><div class="controls" style="margin:0"><select id="repSel" aria-label="Choose a session" style="width:auto"></select><button id="repCopy">Copy report</button></div></div>
+    <div id="rep"></div>
+  </section>
+
   <section class="hist">
     <h2 id="histH">History</h2>
     <div class="scroll" id="hist"></div>
-    <p class="note">History is saved in this browser only, on this device. Clips are not uploaded anywhere; analysis runs on your device.</p>
+    <p class="note">History and shot videos are saved in this browser only, on this device. Nothing is uploaded; analysis runs on your device. Clearing the browser's data deletes them, so download any video you want to keep for good.</p>
   </section>
 </main>
 <div class="toast" id="toast" role="status"></div>
+<dialog id="replay" aria-label="Shot video">
+  <p id="rpT"></p>
+  <video id="rpV" controls playsinline></video>
+  <div class="controls">
+    <span class="seg" id="rpS"><button data-v="0.25">¼ speed</button><button data-v="0.5">½ speed</button><button data-v="1" class="on">Full</button></span>
+    <button id="rpShot">Jump to the shot</button>
+    <button id="rpDl">Download</button>
+    <button id="rpX" style="margin-left:auto">Close</button>
+  </div>
+</dialog>
 <video id="vid" muted playsinline preload="auto" hidden></video>
 <video id="cam" muted playsinline autoplay hidden></video>
 
@@ -155,7 +220,7 @@ td img{width:72px;border-radius:4px;display:block}
 import {FilesetResolver,PoseLandmarker} from './lib/vision_bundle.mjs';
 {
 const $=id=>document.getElementById(id);
-const FPS=60, MAXS=10;
+const FPS=60, MAXS=10, LONG=12;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cv=$('cv'),ctx=cv.getContext('2d'),vid=$('vid');
 
@@ -177,13 +242,20 @@ const fmt=(k,v)=>v==null?'–':k==='relH'?v.toFixed(2)+'×':k==='follow'?v.toFix
 const KEY='sfa.v1';
 let db={players:{},cur:''};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.players)db=s}catch(e){}
+// shot videos live in IndexedDB (too big for localStorage), keyed by shot id
+const vids=(()=>{let p;
+  const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('sfa-videos',1);r.onupgradeneeded=()=>r.result.createObjectStore('v');r.onsuccess=()=>res(r.result);r.onerror=()=>{p=null;rej(r.error)}}));
+  const tx=(mode,fn)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('v',mode);const q=fn(t.objectStore('v'));t.oncomplete=()=>res(q.result);t.onerror=t.onabort=()=>rej(t.error)}));
+  return{put:(k,v)=>tx('readwrite',s=>s.put(v,k)),get:k=>tx('readonly',s=>s.get(k)),del:k=>tx('readwrite',s=>s.delete(k))};
+})();
+let curClip=null;
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Could not save in this browser')}};
 if(!Object.keys(db.players).length){db.players['Sample player']={targets:{},shots:[]};db.cur='Sample player'}
 const P=()=>db.players[db.cur];
 const tgt=k=>{const t=P()?.targets?.[k];return t||[DEF[k].lo,DEF[k].hi]};
 
 // ----- state -----
-let hand='R',view='side',made='',frames=[],T=[],src='clip',ph=null,metrics=null,VW=0,VH=0,landmarker=null,playing=false,clipName='';
+let segOff=0,hand='R',view='side',made='',frames=[],T=[],src='clip',ph=null,metrics=null,VW=0,VH=0,landmarker=null,playing=false,clipName='';
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),2200)}
 function busy(on,t,p){$('busy').style.display=on?'block':'none';if(t)$('busyT').textContent=t;$('busyB').style.width=((p||0)*100)+'%'}
@@ -198,7 +270,7 @@ seg('made',v=>{made=v});
 function renderPlayers(){
   $('player').innerHTML=Object.keys(db.players).map(n=>`<option ${n===db.cur?'selected':''}>${esc(n)}</option>`).join('');
   $('histH').textContent='History: '+db.cur;
-  renderTargets();renderHist();
+  renderTargets();renderHist();renderSess();
 }
 $('player').addEventListener('change',e=>{db.cur=e.target.value;persist();renderPlayers();recompute()});
 $('addP').addEventListener('click',()=>{const n=$('newName').value.trim();if(!n)return;if(!db.players[n])db.players[n]={targets:{},shots:[]};db.cur=n;$('newName').value='';persist();renderPlayers();recompute()});
@@ -207,8 +279,8 @@ $('newName').addEventListener('keydown',e=>{if(e.key==='Enter')$('addP').click()
 function renderTargets(){
   $('tg').innerHTML=Object.entries(DEF).filter(([,d])=>!d.info).map(([k,d])=>{const[t1,t2]=tgt(k);return `<tr><td>${esc(d.l)} (${d.u==='×'?'×':d.u})</td><td><input type="number" step="any" data-k="${k}" data-i="0" value="${t1}" aria-label="${esc(d.l)} low"></td><td><input type="number" step="any" data-k="${k}" data-i="1" value="${t2}" aria-label="${esc(d.l)} high"></td></tr>`}).join('');
 }
-$('tg').addEventListener('change',e=>{const i=e.target;if(!i.dataset.k)return;const p=P();p.targets[i.dataset.k]=[...tgt(i.dataset.k)];p.targets[i.dataset.k][+i.dataset.i]=parseFloat(i.value);persist();renderMetrics()});
-$('tgReset').addEventListener('click',()=>{P().targets={};persist();renderTargets();renderMetrics()});
+$('tg').addEventListener('change',e=>{const i=e.target;if(!i.dataset.k)return;const p=P();p.targets[i.dataset.k]=[...tgt(i.dataset.k)];p.targets[i.dataset.k][+i.dataset.i]=parseFloat(i.value);persist();renderMetrics();renderReport()});
+$('tgReset').addEventListener('click',()=>{P().targets={};persist();renderTargets();renderMetrics();renderReport()});
 
 // ----- file input -----
 const drop=$('drop');
@@ -217,8 +289,9 @@ drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDe
 $('another').addEventListener('click',()=>$('file').click());
 drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
 drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
-drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');const f=e.dataTransfer.files[0];if(f)analyze(f)});
-$('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)analyze(f);e.target.value=''});
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');const fs=[...e.dataTransfer.files].filter(f=>/^video\//.test(f.type)||/\.(mp4|mov|m4v|webm)$/i.test(f.name));if(fs.length)analyzeMany(fs)});
+$('file').addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)analyzeMany(fs)});
+$('capFile').addEventListener('change',e=>{const f=e.target.files[0];if(f){$('camHelp').hidden=true;analyze(f)}e.target.value=''});
 
 // ----- engine -----
 async function loadModel(name,label){
@@ -246,7 +319,7 @@ async function getLandmarker(kind='full'){
 const seek=t=>new Promise(r=>{const h=()=>{vid.removeEventListener('seeked',h);r()};vid.addEventListener('seeked',h);vid.currentTime=t});
 
 async function analyze(file){
-  stop();await liveOff();clipName=file.name;src='clip';
+  stop();await liveOff();clipName=file.name;src='clip';segOff=0;curClip=Promise.resolve({blob:file,off:0});
   try{
     const lm=await getLandmarker();
     busy(true,'Opening the clip',0);
@@ -255,8 +328,9 @@ async function analyze(file){
     await new Promise((r,j)=>{vid.onloadeddata=r;vid.onerror=()=>j(new Error('This video format could not be opened. Try an MP4 or MOV.'))});
     try{await vid.play();vid.pause()}catch(e){}
     VW=vid.videoWidth;VH=vid.videoHeight;cv.width=VW;cv.height=VH;
+    if(vid.duration>LONG){await splitLong(file,lm);busy(false);return}
     const dur=Math.min(vid.duration||0,MAXS);
-    if(vid.duration>MAXS)toast('Only the first 12 seconds are analyzed');
+    if(vid.duration>MAXS)toast('Only the first 10 seconds are analyzed');
     const n=Math.max(1,Math.floor(dur*FPS));
     const raw=[];
     for(let i=0;i<n;i++){
@@ -274,8 +348,9 @@ async function analyze(file){
     made='';for(const x of $('made').children)x.classList.toggle('on',x.dataset.v==='');
     $('noteIn').value='';
     detect();recompute();
-    goto(ph.rel);
-  }catch(e){toast(e.message||'Something went wrong');console.error(e);frames=[];metrics=null;drop.hidden=false;$('phases').innerHTML='';$('mark').hidden=true;['scrub','play','save','copy'].forEach(i=>$(i).disabled=true);renderMetrics();ctx.clearRect(0,0,cv.width,cv.height)}
+    await goto(ph.rel);
+    if(activeSess()){busy(true,'Saving to the session',1);await saveShot(await thumb(),true,curClip);sessTick()}
+  }catch(e){toast(e.message||'Something went wrong');console.error(e);curClip=null;frames=[];metrics=null;drop.hidden=false;$('phases').innerHTML='';$('mark').hidden=true;['scrub','play','save','copy'].forEach(i=>$(i).disabled=true);renderMetrics();ctx.clearRect(0,0,cv.width,cv.height)}
   busy(false);
 }
 
@@ -404,7 +479,7 @@ function draw(i,arr=frames,bg){
 }
 function label(p,t,lw){const fs=Math.max(16,cv.width/50);ctx.font=`600 ${fs}px Inter,sans-serif`;const w=ctx.measureText(t).width;const x=p.x+lw*3,y=p.y-lw*3;ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(x-4,y-fs,w+8,fs*1.3);ctx.fillStyle='#fff';ctx.fillText(t,x,y)}
 function drawCur(){if(frames.length)draw(+$('scrub').value)}
-async function goto(i){stop();$('scrub').value=i;if(src==='clip')await seek(T[i]+0.001);draw(i);const fr=$('fr');if(fr)fr.textContent=`Frame ${i+1} of ${frames.length}`}
+async function goto(i){stop();$('scrub').value=i;if(src==='clip')await seek(T[i]+segOff+0.001);draw(i);const fr=$('fr');if(fr)fr.textContent=`Frame ${i+1} of ${frames.length}`}
 $('scrub').addEventListener('input',e=>goto(+e.target.value));
 
 function stop(){playing=false;vid.pause();$('play').textContent='Play slow'}
@@ -435,33 +510,155 @@ async function thumb(){
   const c=document.createElement('canvas'),w=240;c.width=w;c.height=Math.round(w*cv.height/cv.width);
   c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7);
 }
-function saveShot(th,quiet){
+async function saveShot(th,quiet,clip){
   if(!metrics)return;
-  P().shots.unshift({id:Date.now(),date:new Date().toISOString(),view,hand,made,note:$('noteIn').value.trim(),m:metrics.m,thumb:th,clip:clipName});
-  persist();renderHist();if(!quiet)toast('Saved to '+db.cur);
+  const S=activeSess();
+  const who=db.cur,shot={id:Date.now()*1000+Math.floor(Math.random()*1000),date:new Date().toISOString(),view,hand,made,note:$('noteIn').value.trim(),m:metrics.m,thumb:th,clip:clipName};
+  if(S){shot.sess=S.id;if(metrics.lowVis){shot.lv=1;shot.ex=1}}
+  P().shots.unshift(shot);
+  persist();renderHist();if(!quiet)toast('Saved to '+who);
+  if(!clip)return;
+  try{
+    const c=await clip;if(!c?.blob?.size)return;
+    if(c.key)shot.vid={key:c.key,off:c.off||0,type:c.blob.type||'video/mp4',size:c.blob.size};
+    else{await vids.put(shot.id,c.blob);shot.vid={off:c.off||0,type:c.blob.type||'video/mp4',size:c.blob.size}}
+    persist();renderHist();
+    navigator.storage?.persist?.().catch(()=>{});
+  }catch(e){console.error(e);toast('The video could not be kept in this browser (storage full or blocked)')}
 }
-$('save').addEventListener('click',async()=>saveShot(await thumb()));
+$('save').addEventListener('click',async()=>saveShot(await thumb(),false,curClip));
 
 function renderHist(){
   const s=P()?.shots||[];
   if(!s.length){$('hist').innerHTML='<p class="empty">No saved shots for this player yet. Analyze a clip and press Save.</p>';return}
   const keys=['knee','elbowSet','elbowRel','armRel','relH','follow','flare','drift'].filter(k=>s.some(x=>x.m[k]!=null));
   const cell=(x,k)=>{const v=x.m[k];if(v==null)return '';const[lo,hi]=tgt(k);const bad=v<lo||v>hi;return `<span class="dot ${bad?'bad':''}"></span>${esc(fmt(k,v))}`};
-  $('hist').innerHTML=`<table class="stack"><thead><tr><th>Release</th><th>Date</th><th>Result</th>${keys.map(k=>`<th>${esc(DEF[k].l)}</th>`).join('')}<th>Note</th><th></th></tr></thead><tbody>${s.map(x=>`<tr><td>${x.thumb?`<img src="${esc(x.thumb)}" alt="Release frame">`:''}</td><td>${esc(new Date(x.date).toLocaleDateString())}<br><span class="note">${esc(x.view)} view</span></td><td>${x.made==='made'?'Made':x.made==='miss'?'Missed':''}</td>${keys.map(k=>`<td>${cell(x,k)}</td>`).join('')}<td>${esc(x.note)}</td><td><button data-del="${x.id}" aria-label="Delete shot">Delete</button></td></tr>`).join('')}</tbody></table>`;
+  $('hist').innerHTML=`<table class="stack"><thead><tr><th>Release</th><th>Date</th><th>Result</th>${keys.map(k=>`<th>${esc(DEF[k].l)}</th>`).join('')}<th>Note</th><th></th></tr></thead><tbody>${s.map(x=>`<tr><td>${x.thumb?`<img src="${esc(x.thumb)}" alt="Release frame">`:''}</td><td>${esc(new Date(x.date).toLocaleDateString())}<br><span class="note">${esc(x.view)} view${x.sess?' · session':''}</span></td><td>${x.made==='made'?'Made':x.made==='miss'?'Missed':''}</td>${keys.map(k=>`<td>${cell(x,k)}</td>`).join('')}<td>${esc(x.note)}</td><td><div class="hb">${x.vid?`<button data-watch="${x.id}">Watch</button><button data-dl="${x.id}">Download</button>`:''}<button data-del="${x.id}" aria-label="Delete shot">Delete</button></div></td></tr>`).join('')}</tbody></table>`;
 }
 let pendingDel=null;
-$('hist').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;
+$('hist').addEventListener('click',e=>{
+  const w=e.target.closest('[data-watch]');if(w)return watch(w.dataset.watch);
+  const d=e.target.closest('[data-dl]');if(d)return download(d.dataset.dl);
+  const b=e.target.closest('[data-del]');if(!b)return;
   if(pendingDel!==b.dataset.del){pendingDel=b.dataset.del;b.textContent='Tap again to delete';return}
-  P().shots=P().shots.filter(x=>String(x.id)!==b.dataset.del);pendingDel=null;persist();renderHist()});
+  const s=P().shots.find(x=>String(x.id)===b.dataset.del);
+  P().shots=P().shots.filter(x=>x!==s);pendingDel=null;persist();renderHist();renderSess();
+  if(s?.vid){const k=s.vid.key||s.id;if(!P().shots.some(x=>(x.vid?.key||x.id)===k))vids.del(k).catch(()=>{})}});
+
+// ----- shot video replay and download -----
+const rp=$('replay'),rpV=$('rpV');let rpShot=null;
+const findShot=id=>P().shots.find(x=>String(x.id)===String(id));
+const extOf=t=>/mp4/.test(t)?'mp4':/quicktime/.test(t)?'mov':'webm';
+async function getVid(s){const b=await vids.get(s.vid?.key||s.id).catch(()=>null);if(!b)toast('This video is no longer stored in this browser');return b}
+async function watch(id){
+  const s=findShot(id);if(!s)return;const b=await getVid(s);if(!b)return;
+  rpShot=s;if(rpV.src)URL.revokeObjectURL(rpV.src);
+  $('rpT').textContent=`${db.cur} · ${new Date(s.date).toLocaleString()}${s.made==='made'?' · Made':s.made==='miss'?' · Missed':''}${s.note?' · '+s.note:''}`;
+  $('rpShot').hidden=!(s.vid.off>0.2);
+  rpV.src=URL.createObjectURL(b);
+  rpV.onloadedmetadata=()=>{
+    rpV.playbackRate=+$('rpS').querySelector('.on').dataset.v;
+    // recordings made in the browser can report no length until scanned; jump to the shot once known
+    if(!isFinite(rpV.duration)){rpV.ondurationchange=()=>{if(isFinite(rpV.duration)){rpV.ondurationchange=null;rpV.currentTime=s.vid.off}};rpV.currentTime=1e7}
+    else rpV.currentTime=s.vid.off;
+  };
+  rp.showModal?rp.showModal():rp.setAttribute('open','');
+}
+seg('rpS',v=>{rpV.playbackRate=+v});
+$('rpShot').addEventListener('click',()=>{if(rpShot){rpV.currentTime=rpShot.vid.off;rpV.play().catch(()=>{})}});
+$('rpDl').addEventListener('click',()=>rpShot&&download(rpShot.id));
+const closeRp=()=>{rpV.pause();rp.close?rp.close():rp.removeAttribute('open')};
+$('rpX').addEventListener('click',closeRp);
+rp.addEventListener('close',()=>rpV.pause());
+async function download(id){
+  const s=findShot(id);if(!s)return;const b=await getVid(s);if(!b)return;
+  const d=new Date(s.date),stamp=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}${String(d.getSeconds()).padStart(2,'0')}`;
+  const name=`${db.cur.replace(/[^\w-]+/g,'_')}_shot_${stamp}`,ext=extOf(b.type||s.vid.type);
+  // inside the Claude artifact viewer, files go through its download prompt
+  if(window.claude?.use){const dl=await window.claude.use('downloads').catch(()=>null);
+    if(dl){try{await dl.save({filename:`${name}.${ext==='mov'?'mp4':ext}`,data:b})}catch(e){if(e?.code!=='declined')toast('This video could not be downloaded here. Open the full app to download it.')}return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`${name}.${ext}`;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
 
 // ----- live camera -----
 const cam=$('cam');let live=null;
 $('liveBtn').addEventListener('click',()=>live?liveOff():liveOn());
+const HOSTED='https://akhanpt.github.io/shot-form-analyzer/';
+const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),ANDROID=/Android/.test(UA);
+const embedded=(()=>{try{return self!==top}catch(e){return true}})();
+function policyBlocks(){const pp=document.permissionsPolicy||document.featurePolicy;try{return pp?!pp.allowsFeature('camera'):false}catch(e){return false}}
+function camWhy(e){
+  if(!window.isSecureContext)return 'insecure';
+  if(!navigator.mediaDevices?.getUserMedia)return embedded?'embedded':'unsupported';
+  const n=e?.name||'';
+  if(n==='NotFoundError'||n==='OverconstrainedError'||n==='DevicesNotFoundError')return 'nocam';
+  if(n==='NotReadableError'||n==='TrackStartError'||n==='AbortError')return 'busy';
+  if(policyBlocks()||(embedded&&/Security|NotSupported/.test(n)))return 'embedded';
+  return 'denied';
+}
+function camHelp(why){
+  const onHosted=location.href.startsWith(HOSTED),open=`<a href="${HOSTED}" target="_blank" rel="noopener">${HOSTED.replace('https://','')}</a>`;
+  const steps=IOS?`<ol><li>In Safari, tap the <b>aA</b> (or page settings) button in the address bar, then <b>Website Settings</b>.</li><li>Set <b>Camera</b> to <b>Allow</b> (or Ask), then reload the page.</li><li>Still blocked? Open the iPhone <b>Settings</b> app, go to <b>Apps</b> (or scroll down), <b>Safari</b>, <b>Camera</b>, and pick <b>Allow</b> or <b>Ask</b>. If you use Chrome on iPhone, do the same under <b>Chrome</b>.</li></ol>`
+   :ANDROID?`<ol><li>In Chrome, tap the icon at the left of the address bar, then <b>Permissions</b> (or <b>Site settings</b>).</li><li>Turn <b>Camera</b> on, then reload the page.</li><li>Still blocked? Open the phone's <b>Settings</b>, <b>Apps</b>, <b>Chrome</b>, <b>Permissions</b>, <b>Camera</b>, and pick <b>Allow only while using the app</b>.</li></ol>`
+   :`<ol><li>Click the icon at the left of the address bar (a lock, sliders or a camera with a red cross).</li><li>Set <b>Camera</b> to <b>Allow</b>, then reload the page.</li><li>Still blocked? Check your computer's privacy settings allow the browser to use the camera (on a Mac: System Settings, Privacy &amp; Security, Camera).</li></ol>`;
+  const T={
+    embedded:['This preview can\'t use the camera',`You're seeing the app inside another page (like the Claude preview), and that page isn't allowed to turn on the camera, whatever your settings are. Open the full app instead: ${open}. Uploading clips still works here.`],
+    insecure:['This link can\'t use the camera',`Browsers only share the camera with secure (https) pages. Open the full app instead: ${open}.`],
+    unsupported:['This browser can\'t use the camera',`If you opened the link from a text, email or team chat app, its built-in browser may not allow the camera. Open the link in ${IOS?'Safari':'Chrome'} instead${onHosted?'':': '+open}.`],
+    nocam:['No camera was found','Make sure the device has a camera and nothing has switched it off, then try again.'],
+    busy:['Another app is using the camera','Close the camera, FaceTime, video call or any other app or tab using the camera, then try again.'],
+    denied:['Camera access is turned off for this page','Your browser said no to the camera. This is usually because "Don\'t allow" was tapped once and the browser remembered it. To turn it back on:'+steps]
+  }[why];
+  const h=$('camHelp');
+  h.innerHTML=`<h3>${T[0]}</h3><div>${T[1]}</div><p style="margin:8px 0 0">No luck? You can always record with your phone's own camera app and it will be analyzed and kept here.</p><div class="controls">${why==='embedded'||why==='insecure'?`<a class="btn pri" href="${HOSTED}" target="_blank" rel="noopener">Open the full app</a>`:`<button class="pri" id="camRetry">Try again</button>`}<button id="camRec">Record with phone camera</button><button id="camX">Close</button></div>`;
+  h.hidden=false;h.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+$('camHelp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='camRetry'){$('camHelp').hidden=true;liveOn()}
+  else if(b.id==='camRec')$('capFile').click();
+  else if(b.id==='camX')$('camHelp').hidden=true});
+
+// ----- live recording: two overlapping recorders so a clip always holds a few seconds before the shot -----
+const REC_MIME=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(m=>window.MediaRecorder?.isTypeSupported?.(m))||'';
+function newRec(L){
+  if(!window.MediaRecorder)return null;
+  try{
+    const r=new MediaRecorder(L.stream,{...(REC_MIME?{mimeType:REC_MIME}:{}),videoBitsPerSecond:3e6});
+    r.chunks=[];r.t0=performance.now()/1000;
+    r.ondataavailable=e=>{if(e.data?.size)r.chunks.push(e.data)};
+    r.onstart=()=>{r.t0=performance.now()/1000};
+    r.start(500);return r;
+  }catch(e){console.warn('Recording not available',e);return null}
+}
+function cycleRecs(L,t){
+  if(L.noRec)return;
+  L.recs=L.recs.filter(r=>{if(t-r.t0>12){try{r.stop()}catch(e){}return false}return true});
+  const newest=L.recs[L.recs.length-1];
+  if(!newest||t-newest.t0>=6){const r=newRec(L);if(r)L.recs.push(r);else L.noRec=true}
+}
+function claimClip(L,from){
+  if(!L.recs.length)return null;
+  const cands=L.recs.filter(r=>r.t0<=from);
+  const r=cands.length?cands[cands.length-1]:L.recs[0];
+  L.recs=L.recs.filter(x=>x!==r);
+  const off=Math.max(0,from-r.t0);
+  const p=new Promise(res=>{r.onstop=()=>res({blob:new Blob(r.chunks,{type:(r.mimeType||REC_MIME||'video/webm').split(';')[0]}),off});r.onerror=()=>res(null)});
+  r.done=()=>{if(r.state!=='inactive')try{r.stop()}catch(e){}};
+  L.claimed.push(r);setTimeout(()=>{r.done();L.claimed=L.claimed.filter(x=>x!==r)},800);
+  return p;
+}
+
 async function liveOn(){
-  stop();
+  stop();$('camHelp').hidden=true;
   let stream;
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},frameRate:{ideal:60},width:{ideal:1280},height:{ideal:720}}})}
-  catch(e){toast('The camera is blocked here. Allow camera access, or open the hosted version of this page.');return}
+  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){camHelp(camWhy());return}
+  const want={audio:false,video:{facingMode:{ideal:'environment'},frameRate:{ideal:60},width:{ideal:1280},height:{ideal:720}}};
+  try{stream=await navigator.mediaDevices.getUserMedia(want)}
+  catch(e){
+    if(e?.name==='OverconstrainedError'){try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:true})}catch(e2){e=e2}}
+    if(!stream){console.warn('Camera error',e);camHelp(camWhy(e));return}
+  }
   try{
     const lm=await getLandmarker('lite');busy(false);
     cam.srcObject=stream;await cam.play();
@@ -469,13 +666,16 @@ async function liveOn(){
     src='live';clipName='Live';frames=[];T=[];metrics=null;ph=null;renderMetrics();
     drop.hidden=true;$('phases').innerHTML='';$('mark').hidden=true;$('scrub').disabled=true;$('play').hidden=true;$('save').disabled=true;$('copy').disabled=true;
     $('liveBtn').textContent='Stop live';$('liveBar').hidden=false;
-    live={stream,lm,buf:[],ts:[],state:'idle',n:0,start:0,peak:1e9,thumb:'',banner:'',bannerT:0,cool:0};
+    live={stream,lm,K:tracker(),ts:[],n:0,banner:'',bannerT:0,recs:[],claimed:[],noRec:false};
+    cycleRecs(live,performance.now()/1000);
     next();
   }catch(e){busy(false);stream.getTracks().forEach(t=>t.stop());toast(e.message||'Live mode could not start')}
 }
 async function liveOff(){
   if(!live)return;
-  live.stream.getTracks().forEach(t=>t.stop());live=null;cam.srcObject=null;
+  const L=live;live=null;
+  L.claimed.forEach(r=>r.done());L.recs.forEach(r=>{try{r.stop()}catch(e){}});
+  L.stream.getTracks().forEach(t=>t.stop());cam.srcObject=null;
   $('liveBtn').textContent='Live camera';$('liveBar').hidden=true;
   if(frames.length){$('scrub').max=frames.length-1;$('scrub').disabled=false;$('mark').hidden=false;renderPhases();goto(ph.rel)}
   else{drop.hidden=false;ctx.clearRect(0,0,cv.width,cv.height)}
@@ -484,22 +684,17 @@ function next(){if(!live)return;if(cam.requestVideoFrameCallback)cam.requestVide
 function tickLive(){
   const L=live;if(!L)return;
   const now=performance.now(),t=now/1000;
+  cycleRecs(L,t);
   let pts=null;
   try{const r=L.lm.detectForVideo(cam,now);const q=r.landmarks?.[0];if(q)pts=q.map(p=>({x:p.x*VW,y:p.y*VH,v:p.visibility??1}))}catch(e){}
-  L.buf.push({t,p:pts});while(L.buf.length&&L.buf[0].t<t-5)L.buf.shift();
   L.ts.push(now);while(L.ts.length&&L.ts[0]<now-1000)L.ts.shift();
   draw(0,[pts],cam);
   const j=J(),lw=Math.max(3,cv.width/260);
   if(pts){
     label(pts[j.E],Math.round(ang(pts[j.S],pts[j.E],pts[j.W]))+'°',lw);
     label(pts[j.K],Math.round(ang(pts[j.H],pts[j.K],pts[j.A]))+'°',lw);
-    const wy=pts[j.W].y,above=wy<pts[0].y,below=wy>pts[j.S].y;
-    if(L.state==='idle'&&above&&t>L.cool){L.state='shot';L.start=t;L.peak=1e9}
-    if(L.state==='shot'){
-      if(wy<L.peak){L.peak=wy;L.thumb=snap()}
-      if(below||t-L.start>3)finishShot(t);
-    }
   }
+  track(L.K,t,pts,(win,th)=>finishShot(win,th));
   const fs=Math.max(18,cv.width/40);ctx.font=`700 ${fs}px "Barlow Condensed",sans-serif`;
   const hud=`LIVE · ${L.ts.length} fps · ${L.n} shot${L.n===1?'':'s'}`;
   ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(12,12,ctx.measureText(hud).width+20,fs*1.4);ctx.fillStyle='#fff';ctx.fillText(hud,22,12+fs*1.05);
@@ -507,22 +702,288 @@ function tickLive(){
   next();
 }
 function snap(){const c=document.createElement('canvas'),w=240;c.width=w;c.height=Math.round(w*cv.height/cv.width);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)}
-function finishShot(t){
-  const L=live;L.state='idle';L.cool=t+0.5;
-  const win=L.buf.filter(b=>b.t>=L.start-1.6);
-  if(win.filter(b=>b.p).length<15)return;
-  const t0=win[0].t;
-  frames=smooth(fill(win.map(b=>b.p)));T=win.map(b=>b.t-t0);
-  detect();metrics=compute();renderMetrics();
+function finishShot(win,th){
+  const L=live,t=win[win.length-1].t;
+  curClip=claimClip(L,win[0].t);
+  useWindow(win);
   $('save').disabled=false;$('copy').disabled=false;
   L.n++;
-  const bad=rows().filter(r=>!r.d.info&&r.bad);
-  L.banner=`Shot ${L.n}: `+(bad.length?'work on '+bad.map(r=>r.d.l.toLowerCase()).slice(0,2).join(', '):'all in range');L.bannerT=t;
-  made='';for(const x of $('made').children)x.classList.toggle('on',x.dataset.v==='');
-  if($('autoSave').checked)saveShot(L.thumb,true);
+  const bad=rows().filter(r=>!r.d.info&&r.bad),S=activeSess();
+  L.banner=(S?`Shot ${sessShots(S).length+1} of ${S.target}: `:`Shot ${L.n}: `)+(bad.length?'work on '+bad.map(r=>r.d.l.toLowerCase()).slice(0,2).join(', '):'all in range');L.bannerT=t;
+  if(S||$('autoSave').checked)saveShot(th,true,curClip).then(()=>{if(S)sessTick()});
 }
 
+// ----- shot finder: picks individual shots out of any stream of poses (live camera or a long video) -----
+function tracker(){return{buf:[],state:'idle',start:0,peak:1e9,cool:0,thumb:''}}
+function endShot(K,t,onShot){
+  K.state='idle';K.cool=t+0.5;
+  const win=K.buf.filter(b=>b.t>=K.start-1.6);
+  if(win.filter(b=>b.p).length>=15)onShot(win,K.thumb);
+}
+function track(K,t,pts,onShot){
+  K.buf.push({t,p:pts});while(K.buf.length&&K.buf[0].t<t-6)K.buf.shift();
+  if(!pts)return;
+  const j=J(),wy=pts[j.W].y,above=wy<pts[0].y,below=wy>pts[j.S].y;
+  if(K.state==='idle'&&above&&t>K.cool){K.state='shot';K.start=t;K.peak=1e9}
+  if(K.state==='shot'){
+    if(wy<K.peak){K.peak=wy;K.thumb=snap()}
+    if(below||t-K.start>3)endShot(K,t,onShot);
+  }
+}
+function useWindow(win,off){
+  const t0=win[0].t;segOff=off??0;
+  frames=smooth(fill(win.map(b=>b.p)));T=win.map(b=>b.t-t0);
+  detect();metrics=compute();renderMetrics();
+  made='';for(const x of $('made').children)x.classList.toggle('on',x.dataset.v==='');
+}
+const mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+
+async function analyzeMany(fs){
+  if(fs.length>1&&!activeSess()){startSess(fs.length);toast(`Session started for ${fs.length} clips`)}
+  for(let i=0;i<fs.length;i++){
+    if(fs.length>1)busy(true,`Clip ${i+1} of ${fs.length}`,0);
+    await analyze(fs[i]);
+  }
+  if(fs.length>1)sessTick();
+}
+
+// one long video of many shots: play it through, find each shot, measure and save it
+async function splitLong(file,lm){
+  let S=activeSess();const auto=!S;
+  if(auto)S=startSess(0);
+  $('noteIn').value='';drop.hidden=true;$('phases').innerHTML='';$('mark').hidden=true;$('play').hidden=true;
+  ['scrub','play','save','copy'].forEach(i=>$(i).disabled=true);
+  busy(true,'Keeping the video for replay',0);
+  const key='clip'+Date.now();let stored=true;
+  try{await vids.put(key,file);navigator.storage?.persist?.().catch(()=>{})}catch(e){stored=false;toast('This video is too big to keep in the browser. The shots will still be measured.')}
+  const K=tracker(),pending=[];let found=0,lastWin=null;
+  const onShot=(win,th)=>{found++;lastWin=win;useWindow(win,win[0].t);pending.push(saveShot(th,true,Promise.resolve(stored?{blob:file,key,off:win[0].t}:null)).then(renderSess))};
+  await seek(0);
+  vid.playbackRate=SPLIT_RATE;
+  await new Promise(res=>{
+    let last=-1;
+    const tick=()=>{
+      if(vid.ended||vid.paused&&last>=0&&vid.currentTime>=vid.duration-0.05){res();return}
+      const t=vid.currentTime;
+      if(t!==last){
+        last=t;let pts=null;
+        try{const r=lm.detectForVideo(vid,performance.now());const q=r.landmarks?.[0];if(q)pts=q.map(p=>({x:p.x*VW,y:p.y*VH,v:p.visibility??1}))}catch(e){}
+        draw(0,[pts],vid);
+        track(K,t,pts,onShot);
+        busy(true,`Finding shots: ${mmss(t)} of ${mmss(vid.duration)} · ${found} shot${found===1?'':'s'} so far · keep this page open`,t/vid.duration);
+      }
+      requestAnimationFrame(tick);
+    };
+    vid.play().then(()=>requestAnimationFrame(tick)).catch(()=>res());
+  });
+  vid.pause();vid.playbackRate=1;
+  if(K.state==='shot')endShot(K,vid.duration,onShot);
+  await Promise.all(pending);
+  if(!found){
+    if(stored)vids.del(key).catch(()=>{});
+    if(auto)finishSess(false);
+    drop.hidden=false;ctx.clearRect(0,0,cv.width,cv.height);frames=[];metrics=null;renderMetrics();
+    toast('No shots were found. Film side-on with the whole body in frame, and the shooting arm toward the camera.');
+    return;
+  }
+  // leave the last shot on screen so it can be scrubbed
+  $('scrub').max=frames.length-1;$('scrub').disabled=false;renderPhases();await goto(ph.rel);
+  const S2=activeSess();
+  if(auto||(S2&&S2.target&&sessShots(S2).length>=S2.target))finishSess(true);else sessTick();
+  toast(`Found ${found} shot${found===1?'':'s'} in the video`);
+}
+
+// ----- sessions -----
+const SPLIT_RATE=0.5;
+function activeSess(){const a=db.active;if(!a||a.player!==db.cur)return null;const S=P()?.sessions?.find(x=>x.id===a.id);return S&&!S.done?S:null}
+const sessShots=(S,pl=P())=>pl.shots.filter(x=>x.sess===S.id).reverse();
+function startSess(n){
+  const p=P();p.sessions=p.sessions||[];
+  const S={id:'s'+Date.now(),date:new Date().toISOString(),target:n,view,hand};
+  p.sessions.unshift(S);db.active={player:db.cur,id:S.id};repSel=S.id;persist();renderSess();return S;
+}
+function sessTick(){const S=activeSess();renderSess();renderHist();if(S&&S.target&&sessShots(S).length>=S.target)finishSess(true)}
+async function finishSess(show){
+  const S=activeSess();if(!S)return;
+  S.done=true;db.active=null;
+  const n=sessShots(S).length;
+  if(!n)P().sessions=P().sessions.filter(x=>x!==S);
+  persist();
+  if(live&&show)await liveOff();
+  renderSess();
+  if(show&&n){toast('Session complete. The report is below.');$('repS').scrollIntoView({behavior:'smooth',block:'start'})}
+  else if(show)toast('Session ended. No shots were saved in it.');
+}
+$('sessGo').addEventListener('click',()=>{const n=Math.max(3,Math.min(50,parseInt($('sessN').value)||10));$('sessN').value=n;startSess(n);toast(`Session started: ${n} shots. Use Live camera or upload the video.`)});
+$('sessUp').addEventListener('click',()=>$('file').click());
+$('sessEnd').addEventListener('click',()=>finishSess(true));
+function renderSess(){
+  const S=activeSess();
+  $('sessIdle').hidden=!!S;$('sessOn').hidden=!S;
+  $('player').disabled=!!S;$('addP').disabled=!!S;
+  if(S){
+    const n=sessShots(S).length;
+    $('sessProg').textContent=S.target?`Session: ${n} of ${S.target} shots`:`Session: ${n} shot${n===1?'':'s'}`;
+    $('sessBar').style.width=(S.target?Math.min(1,n/S.target)*100:0)+'%';
+    $('sessWho').textContent=`${db.cur} · ${S.view} view`;
+  }
+  renderReport();
+}
+
+// ----- session analysis -----
+// how much shot-to-shot spread (standard deviation) still counts as repeatable. Set wider than the
+// measuring error of a phone camera, so normal tracking wobble is not reported as a flaw.
+const SPREAD={knee:5,elbowSet:6,elbowRel:5,armRel:4,relH:.05,follow:.15,flare:5,drift:8};
+const ORDER=['knee','drift','elbowSet','flare','elbowRel','armRel','relH','follow'];
+const LOW_OK={flare:1,drift:1},HIGH_OK={relH:1,follow:1,elbowRel:1};
+const spr=(k,v)=>k==='relH'?'±'+v.toFixed(2)+'×':k==='follow'?'±'+v.toFixed(2)+' s':'±'+Math.round(v)+DEF[k].u;
+function stat(v){const n=v.length,m=v.reduce((a,b)=>a+b,0)/n,sd=n>1?Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/(n-1)):0;return{n,m,sd,min:Math.min(...v),max:Math.max(...v)}}
+const CUES={
+ knee:{
+  low:{t:'Use more legs',why:'Shallow knee bend means the arms have to supply the distance. That usually shows up as short misses, flatter shots and a shot that falls apart when the player is tired.',cue:'"Sit into it." Dip the knees as the ball comes into the shot pocket.',drill:'Chair touch: 3 sets of 10 from 5 feet, hips lightly touching a chair behind the player before rising into the shot.'},
+  high:{t:'Shorten the dip',why:'A very deep knee bend slows the shot down and gives a defender time to close out.',cue:'"Quick dip." Bend just enough to load, then go.',drill:'Catch-and-shoot with a passer closing out, 3 sets of 10, focusing on getting the shot off quickly.'},
+  vary:{t:'Load the legs the same way every time',why:'When the leg bend changes, the power changes, so distance control suffers (some short, some long).',cue:'"Same dip, every shot."',drill:'Spot shooting: 10 shots from one spot at game speed, then watch the session videos side by side to check the dip looks the same.'}},
+ elbowSet:{
+  low:{t:'Keep the ball in front at the set point',why:'A tight elbow at the set point usually means the ball is pulled back behind the head, so the release has to push it forward and it changes from shot to shot.',cue:'"See the rim under the ball." Set it just above the forehead, not behind it.',drill:'Set-and-hold: bring the ball to the set point, freeze for one second while a partner checks it is in front of the forehead, then shoot. 3 sets of 10.'},
+  high:{t:'Lift the set point',why:'An open elbow at the set point usually means the ball is pushed from the chest or set out in front. That flattens the shot and makes it easier to block.',cue:'"Ball up to the forehead, elbow under it, then shoot."',drill:'One-hand form shooting from 3 feet, 25 makes, with the elbow under the ball at the set point.'},
+  vary:{t:'Find one set point',why:'The ball is set in a different spot from shot to shot, so the release starts from a different place each time.',cue:'"Same pocket, same set."',drill:'Set-and-hold: freeze at the set point for one second, partner checks it is the same spot each time, then shoot. 3 sets of 10.'}},
+ elbowRel:{
+  low:{t:'Finish the arm',why:'The arm is not fully extended when the ball leaves the hand, so the shot is pushed or short-armed. That costs range and arc.',cue:'"Reach into the cookie jar on the top shelf."',drill:'Lying-down form shots: on the back, shoot the ball straight up to full extension, 25 reps. Then one-hand form shots close to the rim.'},
+  vary:{t:'Extend the same way every shot',why:'Some shots are fully extended and some are not, which changes the distance and arc.',cue:'"Finish tall, every time."',drill:'One-hand form shooting from 3 to 5 feet, holding full extension until the ball lands. 3 sets of 10.'}},
+ armRel:{
+  low:{t:'Shoot up, not out',why:'The arm is too flat at release, which is a stand-in for a flat arc. Flat shots have a smaller target and need to be more exact to go in.',cue:'"Up and over the front of the rim."',drill:'Arc drill: a partner holds a hand or broom up a step in front of the shooter. 3 sets of 10 from mid-range clearing it.'},
+  high:{t:'Push the ball toward the rim',why:'A very vertical release sends the ball high but often short, and can make the shot slow.',cue:'"Release toward the back of the rim."',drill:'Form shooting from 8 to 12 feet, aiming at the back-middle of the rim.'},
+  vary:{t:'Same release angle every time',why:'The arc is changing from shot to shot, which causes both long and short misses.',cue:'"Same window every shot."',drill:'Five-spot form shooting, 5 shots each spot, focused on matching the arc of the last make.'}},
+ relH:{
+  low:{t:'Release higher',why:'A low release is easier to block and usually means a flatter shot.',cue:'"Shoot over the top."',drill:'Shoot over a partner with a raised hand from 6 to 10 feet, 3 sets of 10.'},
+  vary:{t:'Release at the same height',why:'Release height changes from shot to shot, usually because the jump or the set point is changing.',cue:'"Same jump, same top."',drill:'Spot shooting at one spot, 10 shots, checking each release frame in the session videos.'}},
+ follow:{
+  low:{t:'Hold the follow-through',why:'The arm drops before the ball gets to the rim, which often means the wrist is not snapping through.',cue:'"Hold it till it hits the net."',drill:'Freeze drill: hold the follow-through (wrist relaxed, fingers pointing down) until the ball lands. 3 sets of 10 form shots.'},
+  vary:{t:'Hold the follow-through every shot',why:'Some shots get a full follow-through and some get cut short.',cue:'"Hold it till it hits the net."',drill:'Freeze drill on every shot of a 10-shot spot-shooting set.'}},
+ flare:{
+  high:{t:'Tuck the elbow under the ball',why:'An elbow out to the side pushes the ball sideways, which shows up as left and right misses.',cue:'"Elbow points at the rim."',drill:'Line shooting: stand on a court line and shoot one-handed straight up the line. The ball should come back down the line. 3 sets of 10.'},
+  vary:{t:'Keep the elbow in the same lane',why:'The elbow moves in and out from shot to shot, so the shot line changes.',cue:'"Elbow, wrist, rim in one line."',drill:'Line shooting, one-handed then two-handed, 3 sets of 10.'}},
+ drift:{
+  high:{t:'Land where you took off',why:'Drifting sideways moves the whole shot off line and leads to left and right misses.',cue:'"Straight up, straight down."',drill:'Tape an X on the floor. Take 10 shots from it and check the player lands on the X each time.'},
+  vary:{t:'Same jump every shot',why:'The sideways movement changes from shot to shot, so the shot line changes.',cue:'"Straight up, straight down."',drill:'Tape an X and land on it, 3 sets of 10.'}},
+ timing:{
+  late:{t:'Release at the top of the jump',why:'Releasing on the way down means the legs\' power is spent before the ball leaves the hand, so the arms do the work and long shots fall short.',cue:'"Shoot on the way up."',drill:'1-2 rhythm shots from close in, focused on the ball leaving at the top of the jump. Then move out a step at a time.'},
+  vary:{t:'Find one shooting rhythm',why:'The release happens at a different point of the jump on different shots, so the power from the legs changes.',cue:'"Dip, up, release" on the same count.',drill:'Rhythm shooting: say "one-two" out loud on every shot, 3 sets of 10.'}}
+};
+function analyzeSess(S,prev){
+  const all=sessShots(S),use=all.filter(x=>!x.ex),view=S.view;
+  const R={S,all,use,rows:[],issues:[],good:[],tim:null,tagged:use.filter(x=>x.made).length};
+  for(const k of ORDER){
+    if(!DEF[k].views.includes(view))continue;
+    const sh=use.filter(x=>x.m[k]!=null&&isFinite(x.m[k]));if(sh.length<3)continue;
+    const v=sh.map(x=>x.m[k]),st=stat(v),[lo,hi]=tgt(k);
+    const low=v.filter(x=>x<lo).length,high=v.filter(x=>x>hi).length;
+    const r={k,...st,lo,hi,low,high,inR:v.length-low-high,sh,vary:st.sd>SPREAD[k]};
+    if(!LOW_OK[k]&&low/v.length>=.6)r.habit='low';else if(!HIGH_OK[k]&&high/v.length>=.6)r.habit='high';
+    const mk=sh.filter(x=>x.made==='made').map(x=>x.m[k]),ms=sh.filter(x=>x.made==='miss').map(x=>x.m[k]);
+    if(mk.length>=3&&ms.length>=3){const a=stat(mk).m,b=stat(ms).m;if(Math.abs(b-a)>SPREAD[k])r.mm={made:a,miss:b,nm:mk.length,nx:ms.length}}
+    if(v.length>=8){const h=Math.floor(v.length/2),a=stat(v.slice(0,h)).m,b=stat(v.slice(v.length-h)).m;if(Math.abs(b-a)>SPREAD[k])r.trend={a,b}}
+    if(prev){const pv=sessShots(prev).filter(x=>!x.ex).map(x=>x.m[k]).filter(x=>x!=null&&isFinite(x));if(pv.length>=3)r.prev=stat(pv)}
+    R.rows.push(r);
+    const n=v.length,l=DEF[k].l,f=x=>fmt(k,x),C=CUES[k],rank=ORDER.indexOf(k);
+    const facts=[];
+    if(r.habit)facts.push(`${l} was ${r.habit==='low'?'below':'above'} target on ${r.habit==='low'?low:high} of ${n} shots (average ${f(st.m)}, target ${f(lo)} to ${f(hi)}).`);
+    if(r.vary)facts.push(`${r.habit?'It':l} ranged from ${f(st.min)} to ${f(st.max)}, a shot-to-shot spread of ${spr(k,st.sd)}. This app counts ${spr(k,SPREAD[k])} or less as repeatable.`);
+    if(r.mm){
+      const dir=r.mm.miss<r.mm.made?'low':'high',c=C[dir]||C.vary||C[r.habit]||Object.values(C)[0];
+      R.issues.push({k,kind:'Linked to misses',score:3+Math.abs(r.mm.miss-r.mm.made)/SPREAD[k],rank,c,
+        facts:[`${l} averaged ${f(r.mm.made)} on makes and ${f(r.mm.miss)} on misses (${r.mm.nm} makes and ${r.mm.nx} misses tagged).`,...facts]});
+    }else if(r.habit&&C[r.habit]){
+      const dist=r.habit==='low'?lo-st.m:st.m-hi;
+      R.issues.push({k,kind:'Habit',score:2+(r.habit==='low'?low:high)/n+Math.max(0,dist)/SPREAD[k]/2,rank,c:C[r.habit],facts});
+    }else if(r.vary&&C.vary){
+      R.issues.push({k,kind:'Changes shot to shot',score:1+st.sd/SPREAD[k]/2,rank,c:C.vary,facts});
+    }else if(!r.vary&&r.inR/n>=.7)R.good.push(r);
+    if(r.trend){
+      const c=C[r.trend.b<r.trend.a?'low':'high']||C.vary;
+      if(c)R.issues.push({k,kind:'Late in the session',score:1.4,rank,c,info:1,
+        facts:[`${l} averaged ${f(r.trend.a)} in the first half of the session and ${f(r.trend.b)} in the second half. That often means the player is tiring. Keep sessions shorter or watch this measure as fatigue sets in.`]});
+    }
+  }
+  const tv=use.map(x=>x.m.timing).filter(Boolean);
+  if(tv.length>=3){
+    const c={};for(const x of tv)c[x]=(c[x]||0)+1;
+    const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];
+    R.tim={c,n:tv.length};
+    const down=c['On the way down']||0,list=Object.entries(c).map(([k,v])=>`${k.toLowerCase()} on ${v}`).join(', ');
+    if(down/tv.length>=.5)R.issues.push({k:'timing',kind:'Habit',score:2+down/tv.length,rank:9,c:CUES.timing.late,facts:[`The ball left the hand on the way down on ${down} of ${tv.length} shots (${list}).`]});
+    else if(tv.length>=5&&top[1]/tv.length<.6)R.issues.push({k:'timing',kind:'Changes shot to shot',score:1.3,rank:9,c:CUES.timing.vary,facts:[`Release timing was mixed: ${list}.`]});
+  }
+  R.issues.sort((a,b)=>b.score-a.score||a.rank-b.rank);
+  // one card per measure: keep the strongest reason, fold the rest into "also noticed"
+  const seen=new Set();R.top=[];R.more=[];
+  for(const i of R.issues){if(!seen.has(i.k)&&!i.info&&R.top.length<3){seen.add(i.k);R.top.push(i)}else R.more.push(i)}
+  return R;
+}
+
+// ----- session report -----
+let repSel='';
+function strip(r){
+  const pad=(r.hi-r.lo)*.15||1,a=Math.min(r.lo,r.min)-pad,b=Math.max(r.hi,r.max)+pad,X=v=>((v-a)/(b-a)*100).toFixed(2)+'%';
+  const dots=r.sh.map(x=>{const v=x.m[r.k],out=v<r.lo||v>r.hi,cls=['sd',x.made||'un',out?'out':''].join(' ');
+    const tip=`Shot ${R_IDX.get(x.id)}: ${fmt(r.k,v)}${x.made==='made'?', made':x.made==='miss'?', missed':''}${out?', outside target':''}`;
+    return `<i class="${cls}" style="left:${X(v)}" title="${esc(tip)}"></i>`}).join('');
+  return `<div class="strip" role="img" aria-label="${esc(DEF[r.k].l)} for each shot"><span class="band" style="left:${X(r.lo)};width:calc(${X(r.hi)} - ${X(r.lo)})"></span><span class="avg" style="left:${X(r.m)}"></span>${dots}</div>`;
+}
+let R_IDX=new Map();
+function verdict(r){
+  if(r.habit)return `<span class="pill bad">Habit: ${r.habit==='low'?'too low':'too high'}</span>`;
+  if(r.vary)return `<span class="pill bad">Changes shot to shot</span>`;
+  if(r.inR/r.n>=.7)return `<span class="pill ok">Repeatable, in range</span>`;
+  return `<span class="pill">Repeatable</span>`;
+}
+function renderReport(){
+  const p=P(),L=(p.sessions||[]).filter(S=>sessShots(S,p).length);
+  $('repS').hidden=!L.length;if(!L.length){$('rep').innerHTML='';return}
+  if(!L.some(S=>S.id===repSel))repSel=L[0].id;
+  $('repSel').innerHTML=L.map(S=>`<option value="${esc(S.id)}" ${S.id===repSel?'selected':''}>${esc(new Date(S.date).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))} · ${sessShots(S,p).length} shots${S.done?'':' (in progress)'}</option>`).join('');
+  const S=L.find(x=>x.id===repSel),prev=L.slice(L.indexOf(S)+1).find(x=>x.view===S.view);
+  const R=analyzeSess(S,prev);R_IDX=new Map(R.all.map((x,i)=>[x.id,i+1]));
+  $('repH').textContent=`Session report: ${db.cur}`;
+  const ex=R.all.length-R.use.length,rep=R.rows.filter(r=>!r.vary).length;
+  const sum=R.use.length<3?`Only ${R.use.length} shot${R.use.length===1?'':'s'} counted so far. The report needs at least 3, and is more trustworthy with 10 or more.`
+    :`${R.use.length} shots measured from the ${esc(S.view)} view${ex?` (${ex} left out)`:''}. ${rep} of ${R.rows.length} measures were repeatable from shot to shot. ${R.top.length?`Fix first: <b>${esc(R.top[0].c.t.toLowerCase())}</b>.`:'No clear habit or inconsistency stood out. Keep doing what works.'}${R.tagged?'':' Tag shots as made or missed below to see which differences go with misses.'}`;
+  const card=(i,n)=>`<div class="rec${i.info?' info':''}"><div class="k">${n?n+' · ':''}${esc(i.kind)}</div><h3>${esc(i.c.t)}</h3><p><b>What the shots show:</b> ${i.facts.map(esc).join(' ')}</p><p><b>Why it matters:</b> ${esc(i.c.why)}</p><p><b>Cue:</b> ${esc(i.c.cue)}</p><p><b>Drill:</b> ${esc(i.c.drill)}</p></div>`;
+  const more=R.more.length?`<h3 style="margin:8px 0">Also noticed</h3><ul class="also">${R.more.map(i=>`<li><b>${esc(i.kind)}:</b> ${esc(i.facts.join(' '))}</li>`).join('')}</ul>`:'';
+  const good=R.good.length?`<p class="note" style="font-size:15px;margin:12px 0"><b>Strengths:</b> ${R.good.map(r=>esc(DEF[r.k].l.toLowerCase())).join(', ')} ${R.good.length===1?'was':'were'} repeatable and in range. Keep them.</p>`:'';
+  const tbl=R.rows.length?`<h3 style="margin:16px 0 8px">Shot to shot</h3><div class="scroll"><table class="stack cons"><thead><tr><th>Measure</th><th style="width:34%">Each shot</th><th>Average</th><th>Spread</th><th>In target</th>${prev?'<th>Last session</th>':''}<th>Verdict</th></tr></thead><tbody>${R.rows.map(r=>`<tr><td>${esc(DEF[r.k].l)}<br><span class="note">target ${esc(fmt(r.k,r.lo))} to ${esc(fmt(r.k,r.hi))}</span></td><td>${strip(r)}</td><td>${esc(fmt(r.k,r.m))}</td><td>${esc(spr(r.k,r.sd))}</td><td>${r.inR} of ${r.n}</td>${prev?`<td>${r.prev?`${esc(fmt(r.k,r.prev.m))} <span class="note">${esc(spr(r.k,r.prev.sd))}</span>`:'–'}</td>`:''}<td>${verdict(r)}</td></tr>`).join('')}${R.tim?`<tr><td>Release timing</td><td colspan="${prev?6:5}">${Object.entries(R.tim.c).map(([k,v])=>`${esc(k)}: ${v}`).join(' · ')}</td></tr>`:''}</tbody></table></div>
+  <p class="note">Dots: one per shot. Filled = made, ring = missed, faded = not tagged. Orange = outside the target (shaded band). Dashed line = the average. Hover or tap a dot for its shot number.</p>`:'';
+  const keys=ORDER.filter(k=>DEF[k].views.includes(S.view));
+  const shots=`<h3 style="margin:20px 0 8px">Shots in this session</h3><div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Release</th><th>Result</th>${keys.map(k=>`<th>${esc(DEF[k].l)}</th>`).join('')}<th>Timing</th><th></th></tr></thead><tbody>${R.all.map((x,i)=>`<tr class="${x.ex?'ex':''}"><td>${i+1}</td><td>${x.thumb?`<img src="${esc(x.thumb)}" alt="Release frame of shot ${i+1}">`:''}</td><td><div class="seg st">${[['made','Made'],['miss','Miss']].map(([v,l])=>`<button data-mk="${x.id}" data-v="${v}" class="${x.made===v?'on':''}" aria-pressed="${x.made===v}">${l}</button>`).join('')}</div></td>${keys.map(k=>{const v=x.m[k];if(v==null)return '<td>–</td>';const[lo,hi]=tgt(k);return `<td><span class="dot ${v<lo||v>hi?'bad':''}"></span>${esc(fmt(k,v))}</td>`}).join('')}<td>${esc(x.m.timing||'')}</td><td><div class="hb">${x.vid?`<button data-watch="${x.id}">Watch</button>`:''}<button data-ex="${x.id}">${x.ex?'Count it':'Leave out'}</button></div>${x.lv?'<span class="note">Arm partly hidden</span>':''}</td></tr>`).join('')}</tbody></table></div>
+  <p class="note">Leave out any shot that wasn't a real shot (a pass, a rebound) or that tracked badly. Shots where the arm was hidden are left out for you.</p>`;
+  const trust=`<details style="margin-top:16px"><summary><b>How much to trust this</b></summary><ul class="also">
+  <li>The numbers come from one phone camera, in 2D. Any single angle can be off by about 5 to 10 degrees, more if the camera is not straight side-on or the arm is hidden.</li>
+  <li>Comparing shots inside one session is more reliable than any single number: the camera error is roughly the same on every shot, so real changes stand out. That is why the spread limits are set a little wider than the camera's own wobble.</li>
+  <li>The app can't see the ball. It doesn't measure the real arc, spin, or where a miss went, and it can't tell a great shooter's unusual form from a flaw. Targets are starting points: change them per player.</li>
+  <li>"Linked to misses" needs at least 3 makes and 3 misses tagged, and only shows a pattern, not proof. Check every suggestion against the videos before changing a player's shot.</li></ul></details>`;
+  $('rep').innerHTML=`<p class="sum">${sum}</p>${R.top.length?`<div class="recs">${R.top.map((i,n)=>card(i,R.top.length>1?'Fix '+(n+1):'')).join('')}</div>`:''}${more}${good}${tbl}${shots}${trust}`;
+  renderReport.last=R;
+}
+$('repSel').addEventListener('change',e=>{repSel=e.target.value;renderReport()});
+$('rep').addEventListener('click',e=>{
+  const w=e.target.closest('[data-watch]');if(w)return watch(w.dataset.watch);
+  const m=e.target.closest('[data-mk]');
+  if(m){const s=findShot(m.dataset.mk);if(s){s.made=s.made===m.dataset.v?'':m.dataset.v;persist();renderReport();renderHist()}return}
+  const x=e.target.closest('[data-ex]');
+  if(x){const s=findShot(x.dataset.ex);if(s){s.ex=s.ex?0:1;persist();renderReport()}}
+});
+function reportText(R){
+  const S=R.S,L=[`${db.cur}: shooting session, ${new Date(S.date).toLocaleDateString()} (${R.use.length} shots, ${S.view} view)`];
+  if(R.top.length){L.push('','Fix first:');R.top.forEach((i,n)=>L.push(`${n+1}. ${i.c.t}. ${i.facts.join(' ')}`,`   Cue: ${i.c.cue}`,`   Drill: ${i.c.drill}`))}
+  else L.push('','No clear habit or inconsistency stood out. Keep doing what works.');
+  if(R.good.length)L.push('','Strengths: '+R.good.map(r=>DEF[r.k].l.toLowerCase()).join(', ')+'.');
+  if(R.more.length)L.push('','Also noticed:',...R.more.map(i=>`- ${i.facts.join(' ')}`));
+  return L.join('\n');
+}
+$('repCopy').addEventListener('click',async()=>{const R=renderReport.last;if(!R)return;try{await navigator.clipboard.writeText(reportText(R));toast('Report copied. Paste it into a text or team chat.')}catch(e){toast('Copy was blocked by the browser')}});
+
 renderPlayers();
+if(location.hash==='#selftest')window.__sfa={tracker,track,analyzeSess,stat};
 }
 </script>
 </body>
