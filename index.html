@@ -22,7 +22,7 @@ header b{color:var(--acc)}
 main{max-width:1240px;margin:auto;padding:20px 16px 48px;display:grid;gap:24px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 .stage{background:var(--court);border-radius:12px;overflow:hidden;position:relative;aspect-ratio:16/10;display:grid;place-items:center}
-.stage canvas{width:100%;height:100%;object-fit:contain;display:block}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 #drop{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#e9e9ea;padding:24px;cursor:pointer}
 #drop.over{outline:3px dashed var(--acc);outline-offset:-12px}
 #drop .big{font:700 30px/1.1 "Barlow Condensed",sans-serif;margin:12px 0 6px}
@@ -107,6 +107,7 @@ tr.ex td{opacity:.45}
 .also li{margin:6px 0}
 @media(max-width:600px){.strip{min-width:0;margin:4px 6px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(orientation:landscape) and (max-height:540px){header{padding:6px 16px}header p{display:none}h1{font-size:24px}.stage{aspect-ratio:auto;height:calc(100svh - 24px)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -121,7 +122,7 @@ tr.ex td{opacity:.45}
         <div>
           <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="44" fill="#ff6a13"/><path d="M16 60h88M60 16v88M28 28c18 14 18 50 0 64M92 28c-18 14-18 50 0 64" stroke="#1d1d1f" stroke-width="4" fill="none"/></svg>
           <div class="big">Drop a shot clip here, or tap to choose</div>
-          <small>Phone on a tripod at chest height, 4 to 6 m away. Side view facing the shooting arm, whole body in frame, one shot per clip, under 10 seconds (or one longer video of a whole shooting session, which is split into shots for you). Film at 60 fps if your phone allows it. Or press Live camera to score shots as they happen.</small>
+          <small>Phone on a tripod at chest height, 4 to 6 m away. Side view facing the shooting arm, whole body in frame, one shot per clip, under 10 seconds (or one longer video of a whole shooting session, which is split into shots for you). Turn the phone sideways for a wider view, and film at 60 fps if your phone allows it. Or press Live camera to score shots as they happen.</small>
         </div>
       </div>
       <div id="busy"><span id="busyT">Loading</span><div class="bar"><i id="busyB"></i></div></div>
@@ -137,7 +138,10 @@ tr.ex td{opacity:.45}
     <input type="file" id="capFile" accept="video/*" capture="environment" hidden>
     <div class="controls" id="liveBar" hidden>
       <label style="margin:0;display:flex;gap:8px;align-items:center"><input type="checkbox" id="autoSave" checked style="width:22px;height:22px;accent-color:var(--acc)"> Save every shot to the player's history</label>
+      <span id="camPick" hidden style="display:flex;gap:8px;align-items:center"><label for="camSel" style="margin:0">Camera</label><select id="camSel" style="width:auto;max-width:260px"></select></span>
+      <button id="zoomOut" hidden aria-pressed="false">Zoom out (wide)</button>
     </div>
+    <p class="note" id="camNote" hidden></p>
     <div class="sess" id="sessBox">
       <div id="sessIdle">
         <h3>Shooting session</h3>
@@ -513,11 +517,11 @@ async function thumb(){
 async function saveShot(th,quiet,clip){
   if(!metrics)return;
   const S=activeSess();
-  const who=db.cur,shot={id:Date.now()*1000+Math.floor(Math.random()*1000),date:new Date().toISOString(),view,hand,made,note:$('noteIn').value.trim(),m:metrics.m,thumb:th,clip:clipName};
+  const who=db.cur,shot={id:Date.now()*1000+Math.floor(Math.random()*1000),date:new Date().toISOString(),view,hand,made,note:$('noteIn').value.trim(),m:metrics.m,thumb:th,clip:clipName,win:T[T.length-1]||0,hz:src==='live'?0:FPS};
   if(S){shot.sess=S.id;if(metrics.lowVis){shot.lv=1;shot.ex=1}}
   P().shots.unshift(shot);
   persist();renderHist();if(!quiet)toast('Saved to '+who);
-  if(!clip)return;
+  if(!clip)return shot;
   try{
     const c=await clip;if(!c?.blob?.size)return;
     if(c.key)shot.vid={key:c.key,off:c.off||0,type:c.blob.type||'video/mp4',size:c.blob.size};
@@ -525,6 +529,7 @@ async function saveShot(th,quiet,clip){
     persist();renderHist();
     navigator.storage?.persist?.().catch(()=>{});
   }catch(e){console.error(e);toast('The video could not be kept in this browser (storage full or blocked)')}
+  return shot;
 }
 $('save').addEventListener('click',async()=>saveShot(await thumb(),false,curClip));
 
@@ -653,30 +658,36 @@ async function liveOn(){
   stop();$('camHelp').hidden=true;
   let stream;
   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){camHelp(camWhy());return}
-  const want={audio:false,video:{facingMode:{ideal:'environment'},frameRate:{ideal:60},width:{ideal:1280},height:{ideal:720}}};
+  const dev=localStorage.getItem(CAM_KEY)||'';
+  const want={audio:false,video:{...(dev?{deviceId:{ideal:dev}}:{facingMode:{ideal:'environment'}}),frameRate:{ideal:60,min:24},width:{ideal:1280},height:{ideal:720}}};
   try{stream=await navigator.mediaDevices.getUserMedia(want)}
   catch(e){
-    if(e?.name==='OverconstrainedError'){try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:true})}catch(e2){e=e2}}
+    if(e?.name==='OverconstrainedError'){try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},frameRate:{ideal:60}}})}catch(e2){try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:true})}catch(e3){e=e3}}}
     if(!stream){console.warn('Camera error',e);camHelp(camWhy(e));return}
   }
   try{
+    await push60(stream);
     const lm=await getLandmarker('lite');busy(false);
     cam.srcObject=stream;await cam.play();
     VW=cam.videoWidth;VH=cam.videoHeight;cv.width=VW;cv.height=VH;
     src='live';clipName='Live';frames=[];T=[];metrics=null;ph=null;renderMetrics();
     drop.hidden=true;$('phases').innerHTML='';$('mark').hidden=true;$('scrub').disabled=true;$('play').hidden=true;$('save').disabled=true;$('copy').disabled=true;
     $('liveBtn').textContent='Stop live';$('liveBar').hidden=false;
-    live={stream,lm,K:tracker(),ts:[],n:0,banner:'',bannerT:0,recs:[],claimed:[],noRec:false};
+    live={stream,lm,K:tracker(),ts:[],n:0,banner:'',bannerT:0,recs:[],claimed:[],noRec:false,saved:carry.splice(0),camFps:0};
+    camInfo(stream);
     cycleRecs(live,performance.now()/1000);
+    $('cv').scrollIntoView({behavior:'smooth',block:'start'});
     next();
   }catch(e){busy(false);stream.getTracks().forEach(t=>t.stop());toast(e.message||'Live mode could not start')}
 }
-async function liveOff(){
+async function liveOff(opts){
   if(!live)return;
   const L=live;live=null;
   L.claimed.forEach(r=>r.done());L.recs.forEach(r=>{try{r.stop()}catch(e){}});
   L.stream.getTracks().forEach(t=>t.stop());cam.srcObject=null;
-  $('liveBtn').textContent='Live camera';$('liveBar').hidden=true;
+  $('liveBtn').textContent='Live camera';$('liveBar').hidden=true;$('camNote').hidden=true;
+  if(opts?.keep)carry.push(...L.saved);
+  else if(L.saved.length){const shots=(await Promise.all(L.saved)).filter(Boolean);if(await refineShots(shots))return}
   if(frames.length){$('scrub').max=frames.length-1;$('scrub').disabled=false;$('mark').hidden=false;renderPhases();goto(ph.rel)}
   else{drop.hidden=false;ctx.clearRect(0,0,cv.width,cv.height)}
 }
@@ -684,6 +695,7 @@ function next(){if(!live)return;if(cam.requestVideoFrameCallback)cam.requestVide
 function tickLive(){
   const L=live;if(!L)return;
   const now=performance.now(),t=now/1000;
+  if(cam.videoWidth&&(cam.videoWidth!==VW||cam.videoHeight!==VH)){VW=cam.videoWidth;VH=cam.videoHeight;cv.width=VW;cv.height=VH;camInfo(L.stream)}
   cycleRecs(L,t);
   let pts=null;
   try{const r=L.lm.detectForVideo(cam,now);const q=r.landmarks?.[0];if(q)pts=q.map(p=>({x:p.x*VW,y:p.y*VH,v:p.visibility??1}))}catch(e){}
@@ -696,7 +708,7 @@ function tickLive(){
   }
   track(L.K,t,pts,(win,th)=>finishShot(win,th));
   const fs=Math.max(18,cv.width/40);ctx.font=`700 ${fs}px "Barlow Condensed",sans-serif`;
-  const hud=`LIVE · ${L.ts.length} fps · ${L.n} shot${L.n===1?'':'s'}`;
+  const hud=`LIVE · camera ${L.camFps||'?'} fps · tracking ${L.ts.length} fps · ${L.n} shot${L.n===1?'':'s'}`;
   ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(12,12,ctx.measureText(hud).width+20,fs*1.4);ctx.fillStyle='#fff';ctx.fillText(hud,22,12+fs*1.05);
   if(L.banner&&t-L.bannerT<3){const w=ctx.measureText(L.banner).width;ctx.fillStyle='#ff6a13';ctx.fillRect(12,cv.height-fs*1.4-12,w+20,fs*1.4);ctx.fillStyle='#fff';ctx.fillText(L.banner,22,cv.height-12-fs*.35)}
   next();
@@ -710,7 +722,93 @@ function finishShot(win,th){
   L.n++;
   const bad=rows().filter(r=>!r.d.info&&r.bad),S=activeSess();
   L.banner=(S?`Shot ${sessShots(S).length+1} of ${S.target}: `:`Shot ${L.n}: `)+(bad.length?'work on '+bad.map(r=>r.d.l.toLowerCase()).slice(0,2).join(', '):'all in range');L.bannerT=t;
-  if(S||$('autoSave').checked)saveShot(th,true,curClip).then(()=>{if(S)sessTick()});
+  if(S||$('autoSave').checked)L.saved.push(saveShot(th,true,curClip).then(x=>{if(S)sessTick();return x}));
+}
+
+// ----- camera: 60 fps, lens choice, orientation -----
+const CAM_KEY='sfa.cam',carry=[];
+async function push60(stream){
+  // ask again for 60 fps if the browser started lower and the camera can do it
+  const tr=stream.getVideoTracks()[0];if(!tr)return;
+  const fps=tr.getSettings?.().frameRate||0,max=tr.getCapabilities?.().frameRate?.max||0;
+  if(fps<55&&max>=59){try{await tr.applyConstraints({frameRate:{ideal:60,min:50}})}catch(e){try{await tr.applyConstraints({width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}})}catch(e2){}}}
+}
+const lensName=d=>{const l=d.label||'';if(/ultra\s*wide/i.test(l))return 'Ultra wide (0.5×), widest view';if(/telephoto/i.test(l))return 'Telephoto (zoomed in)';if(/front|user|facetime/i.test(l))return 'Front camera';if(/dual wide|triple|dual/i.test(l))return 'Back, auto lens';if(/back|rear|environment/i.test(l))return 'Back, normal';return l||'Camera'};
+async function camInfo(stream){
+  const L=live,tr=stream.getVideoTracks()[0];if(!tr)return;
+  const st=tr.getSettings?.()||{},cap=tr.getCapabilities?.()||{};
+  if(L)L.camFps=Math.round(st.frameRate||0);
+  // lens picker (phones list each lens as its own camera; labels are readable once the camera is allowed)
+  try{
+    const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+    $('camPick').hidden=ds.length<2;
+    let n=0;$('camSel').innerHTML=ds.map(d=>`<option value="${esc(d.deviceId)}" ${d.deviceId===st.deviceId?'selected':''}>${esc(d.label?lensName(d):'Camera '+(++n))}</option>`).join('');
+  }catch(e){$('camPick').hidden=true}
+  // some Android phones reach the wide lens through zoom below 1×
+  const zoomable=cap.zoom&&cap.zoom.min<1;
+  $('zoomOut').hidden=!zoomable;
+  if(zoomable){const on=st.zoom!=null&&st.zoom<=cap.zoom.min+0.01;$('zoomOut').classList.toggle('on',on);$('zoomOut').setAttribute('aria-pressed',on)}
+  const w=st.width||VW,h=st.height||VH,portrait=h>w,fps=Math.round(st.frameRate||0);
+  $('camNote').hidden=false;
+  $('camNote').innerHTML=`Camera: ${w}×${h} at ${fps||'?'} fps. `+
+    (fps&&fps<50?'This camera or browser would not give 60 fps, so live tracking is coarser. Each saved shot is still re-measured frame by frame when you stop live. ':'Live tracking follows as many frames as this device can keep up with; each saved shot is re-measured at 60 fps when you stop live. ')+
+    (portrait?'<b>Turn the phone sideways for a wider view</b> (rotation lock off).':'')+
+    (/ultra\s*wide/i.test(tr.label)?' Wide lenses bend the picture near the edges, so keep the shooter near the middle of the frame.':'');
+}
+$('camSel').addEventListener('change',async e=>{localStorage.setItem(CAM_KEY,e.target.value);await liveOff({keep:true});liveOn()});
+$('zoomOut').addEventListener('click',async()=>{
+  const tr=live?.stream.getVideoTracks()[0];if(!tr)return;const cap=tr.getCapabilities?.()||{};if(!cap.zoom)return;
+  const on=!$('zoomOut').classList.contains('on');
+  try{await tr.applyConstraints({advanced:[{zoom:on?cap.zoom.min:Math.max(1,cap.zoom.min)}]})}catch(e){toast('This camera would not zoom out')}
+  camInfo(live.stream);
+});
+
+// ----- frame-by-frame measuring at 60 fps (uploads, long videos, and live shots after the fact) -----
+async function openVid(b){
+  if(vid.src)URL.revokeObjectURL(vid.src);
+  vid.src=URL.createObjectURL(b);src='clip';
+  await new Promise((r,j)=>{vid.onloadeddata=r;vid.onerror=()=>j(new Error('This video could not be opened'))});
+  // browser recordings can report no length until scanned
+  if(!isFinite(vid.duration))await new Promise(r=>{const to=setTimeout(r,4000);vid.ondurationchange=()=>{if(isFinite(vid.duration)){vid.ondurationchange=null;clearTimeout(to);r()}};vid.currentTime=1e7});
+  VW=vid.videoWidth;VH=vid.videoHeight;cv.width=VW;cv.height=VH;
+}
+async function measure60(t0,t1,lm,label){
+  const end=isFinite(vid.duration)?vid.duration-0.001:t1;
+  const n=Math.max(1,Math.round((Math.min(t1,end)-t0)*FPS)),raw=[];
+  for(let i=0;i<n;i++){
+    await seek(Math.min(t0+i/FPS+0.001,end));
+    const r=lm.detectForVideo(vid,performance.now()),q=r.landmarks?.[0];
+    raw.push(q?q.map(p=>({x:p.x*VW,y:p.y*VH,v:p.visibility??1})):null);
+    if(i%5===0){draw(i,raw);busy(true,label,(i+1)/n)}
+  }
+  return raw;
+}
+function useRaw(raw,off){
+  if(raw.filter(Boolean).length<8)return false;
+  frames=smooth(fill(raw));T=frames.map((_,i)=>i/FPS);segOff=off;
+  detect();metrics=compute();renderMetrics();return true;
+}
+function showShot(){$('scrub').max=frames.length-1;$('scrub').disabled=false;$('play').hidden=true;$('mark').hidden=true;renderPhases();return goto(ph.rel)}
+// live shots are tracked as fast as the phone allows; afterwards each recorded shot is measured again, every frame at 60 fps
+async function refineShots(list){
+  list=list.filter(s=>s?.vid&&!s.hz);if(!list.length)return false;
+  const keep={view,hand};let done=0;
+  try{
+    const lm=await getLandmarker('full');
+    for(let i=0;i<list.length;i++){
+      const s=list[i],b=await vids.get(s.vid.key||s.id).catch(()=>null);if(!b)continue;
+      try{await openVid(b)}catch(e){continue}
+      view=s.view;hand=s.hand;
+      const t0=Math.max(0,s.vid.off-0.2),raw=await measure60(t0,t0+(s.win||3.5)+0.5,lm,`Measuring shot ${i+1} of ${list.length} frame by frame at 60 fps`);
+      if(!useRaw(raw,t0))continue;
+      s.m=metrics.m;s.hz=FPS;
+      if(s.sess){if(metrics.lowVis&&!s.lv){s.lv=1;s.ex=1}else if(!metrics.lowVis&&s.lv){s.lv=0;s.ex=0}}
+      s.thumb=await thumb();done++;
+    }
+  }catch(e){console.error(e)}
+  view=keep.view;hand=keep.hand;busy(false);persist();renderHist();renderSess();
+  if(done){await showShot();toast(`${done} shot${done===1?'':'s'} re-measured at 60 fps`);return true}
+  return false;
 }
 
 // ----- shot finder: picks individual shots out of any stream of poses (live camera or a long video) -----
@@ -747,7 +845,7 @@ async function analyzeMany(fs){
   if(fs.length>1)sessTick();
 }
 
-// one long video of many shots: play it through, find each shot, measure and save it
+// one long video of many shots: a quick pass finds each shot, then each shot is measured frame by frame at 60 fps
 async function splitLong(file,lm){
   let S=activeSess();const auto=!S;
   if(auto)S=startSess(0);
@@ -756,8 +854,7 @@ async function splitLong(file,lm){
   busy(true,'Keeping the video for replay',0);
   const key='clip'+Date.now();let stored=true;
   try{await vids.put(key,file);navigator.storage?.persist?.().catch(()=>{})}catch(e){stored=false;toast('This video is too big to keep in the browser. The shots will still be measured.')}
-  const K=tracker(),pending=[];let found=0,lastWin=null;
-  const onShot=(win,th)=>{found++;lastWin=win;useWindow(win,win[0].t);pending.push(saveShot(th,true,Promise.resolve(stored?{blob:file,key,off:win[0].t}:null)).then(renderSess))};
+  const fast=await getLandmarker('lite'),K=tracker(),wins=[];
   await seek(0);
   vid.playbackRate=SPLIT_RATE;
   await new Promise(res=>{
@@ -767,18 +864,25 @@ async function splitLong(file,lm){
       const t=vid.currentTime;
       if(t!==last){
         last=t;let pts=null;
-        try{const r=lm.detectForVideo(vid,performance.now());const q=r.landmarks?.[0];if(q)pts=q.map(p=>({x:p.x*VW,y:p.y*VH,v:p.visibility??1}))}catch(e){}
+        try{const r=fast.detectForVideo(vid,performance.now());const q=r.landmarks?.[0];if(q)pts=q.map(p=>({x:p.x*VW,y:p.y*VH,v:p.visibility??1}))}catch(e){}
         draw(0,[pts],vid);
-        track(K,t,pts,onShot);
-        busy(true,`Finding shots: ${mmss(t)} of ${mmss(vid.duration)} · ${found} shot${found===1?'':'s'} so far · keep this page open`,t/vid.duration);
+        track(K,t,pts,w=>wins.push([w[0].t,w[w.length-1].t]));
+        busy(true,`Step 1 of 2, finding shots: ${mmss(t)} of ${mmss(vid.duration)} · ${wins.length} found · keep this page open`,t/vid.duration);
       }
       requestAnimationFrame(tick);
     };
     vid.play().then(()=>requestAnimationFrame(tick)).catch(()=>res());
   });
   vid.pause();vid.playbackRate=1;
-  if(K.state==='shot')endShot(K,vid.duration,onShot);
-  await Promise.all(pending);
+  if(K.state==='shot')endShot(K,vid.duration,w=>wins.push([w[0].t,w[w.length-1].t]));
+  let found=0;
+  for(let i=0;i<wins.length;i++){
+    const[t0,t1]=wins[i];
+    const raw=await measure60(t0,t1+0.3,lm,`Step 2 of 2, measuring shot ${i+1} of ${wins.length} frame by frame at 60 fps`);
+    if(!useRaw(raw,t0))continue;
+    made='';for(const x of $('made').children)x.classList.toggle('on',x.dataset.v==='');
+    found++;await saveShot(await thumb(),true,Promise.resolve(stored?{blob:file,key,off:t0}:null));renderSess();
+  }
   if(!found){
     if(stored)vids.del(key).catch(()=>{});
     if(auto)finishSess(false);
@@ -787,14 +891,14 @@ async function splitLong(file,lm){
     return;
   }
   // leave the last shot on screen so it can be scrubbed
-  $('scrub').max=frames.length-1;$('scrub').disabled=false;renderPhases();await goto(ph.rel);
+  await showShot();
   const S2=activeSess();
   if(auto||(S2&&S2.target&&sessShots(S2).length>=S2.target))finishSess(true);else sessTick();
   toast(`Found ${found} shot${found===1?'':'s'} in the video`);
 }
 
 // ----- sessions -----
-const SPLIT_RATE=0.5;
+const SPLIT_RATE=1;
 function activeSess(){const a=db.active;if(!a||a.player!==db.cur)return null;const S=P()?.sessions?.find(x=>x.id===a.id);return S&&!S.done?S:null}
 const sessShots=(S,pl=P())=>pl.shots.filter(x=>x.sess===S.id).reverse();
 function startSess(n){
@@ -983,7 +1087,7 @@ function reportText(R){
 $('repCopy').addEventListener('click',async()=>{const R=renderReport.last;if(!R)return;try{await navigator.clipboard.writeText(reportText(R));toast('Report copied. Paste it into a text or team chat.')}catch(e){toast('Copy was blocked by the browser')}});
 
 renderPlayers();
-if(location.hash==='#selftest')window.__sfa={tracker,track,analyzeSess,stat};
+if(location.hash==='#selftest')window.__sfa={tracker,track,analyzeSess,stat,LM};
 }
 </script>
 </body>
